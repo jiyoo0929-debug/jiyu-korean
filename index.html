@@ -288,7 +288,7 @@
       <div class="label" style="margin-top: 14px;">번호 <span class="zi" lang="zh-Hant">號碼</span></div>
       <input type="text" id="pin" placeholder="번호 4자리 · 4位數號碼" inputmode="numeric" maxlength="6" autocomplete="off">
       <p id="login-err" style="color: var(--accent); font-size: 14px; margin-top: 10px; display: none;">이름이나 번호가 맞지 않아요. 다시 확인해 주세요.<span class="zh" lang="zh-Hant" style="color: var(--accent);">名字或號碼不正確，請再確認一次。</span></p>
-      <button class="btn primary" style="margin-top: 14px;" onclick="login()">시작하기<span class="zi" lang="zh-Hant">開始</span></button>
+      <button class="btn primary" id="start-btn" style="margin-top: 14px;" onclick="login()">시작하기<span class="zi" lang="zh-Hant">開始</span></button>
     </div>
     <!-- 핸드폰에 앱 설치 안내 (이미 설치해서 열었으면 안 보여요) -->
     <div class="card" id="install-card" style="margin-top: 14px;">
@@ -332,9 +332,9 @@
     <h1>오늘의 수업<span class="zh" lang="zh-Hant">今天的課</span></h1>
 
     <div class="card hero">
-      <div class="label" id="hero-date">2026년 12월 4일 (금) · 12月4日（五）</div>
-      <h2 style="color:#fff; margin-bottom: 6px;" id="hero-topic">~고 싶다</h2>
-      <p class="sub" id="hero-desc">원하는 것을 말하는 표현을 배웠어요.<span class="zh" lang="zh-Hant">學了表達「想要做某事」的說法。</span></p>
+      <div class="label" id="hero-date"></div>
+      <h2 style="color:#fff; margin-bottom: 6px;" id="hero-topic"></h2>
+      <p class="sub" id="hero-desc"></p>
       <div class="row" style="margin-top: 16px;">
         <button class="btn" style="width:auto; padding: 10px 16px; border:none;" onclick="show('lesson')">수업 자료 보기<span class="zi" lang="zh-Hant">上課資料</span></button>
       </div>
@@ -346,8 +346,6 @@
         <span class="tag">AmazingTalker</span>
       </div>
       <div id="hw-list">
-      <label class="hw-check"><input type="checkbox"><span>작문 연습 1~4번 완성하기<span class="zh" lang="zh-Hant" style="font-size: 0.85em;">完成造句練習 1~4 題</span></span></label>
-      <label class="hw-check"><input type="checkbox"><span>작문 연습 5~8번 완성하기<span class="zh" lang="zh-Hant" style="font-size: 0.85em;">完成造句練習 5~8 題</span></span></label>
       </div>
       <p class="sub" style="margin-top: 10px;">완성한 문장은 어메이징 토커로 사진을 보내 주세요.<span class="zh" lang="zh-Hant">寫好的句子請拍照傳到 AmazingTalker。</span></p>
     </div>
@@ -391,7 +389,7 @@
     <p class="sub" id="pcount" style="margin-top:8px;">1 / 8</p>
 
     <div class="flash" id="flash" onclick="flip()">
-      <div class="word" id="fword">먹다</div>
+      <div class="word" id="fword"></div>
       <div class="pos-tags" id="ftags"></div>
       <div class="mean" id="fmean" lang="zh-Hant">吃</div>
       <div class="forms" id="fforms"></div>
@@ -451,562 +449,29 @@
 </nav>
 
 <script>
-  // ---- 예시 데이터 (실제로는 선생님이 채워요) ----
-  // 문법 목록 (배우는 순서대로). zh 의 {v} 자리에 동사의 중국어 뜻이 들어가요.
-  // 문법 목록 (1~24과에서 배운 순서). lesson = 처음 배운 과, kind: V = 동사만, VA = 동사·형용사
-  // zh 의 {v} 자리에 단어의 중국어 뜻이 들어가요.
-  const GRAMMARS = [
-    {"lesson": 4, "id": "seumnida", "ko": "-ㅂ니다/습니다", "zh": "{v}（正式說法）", "kind": "VA"},
-    {"lesson": 4, "id": "jiansseum", "ko": "-지 않습니다", "zh": "不{v}（正式說法）", "kind": "VA"},
-    {"lesson": 6, "id": "ayo", "ko": "-아요/어요", "zh": "{v}（現在式）", "kind": "VA"},
-    {"lesson": 7, "id": "an", "ko": "안 + 동사", "zh": "不{v}", "kind": "VA"},
-    {"lesson": 7, "id": "jiana", "ko": "-지 않아요", "zh": "不{v}", "kind": "VA"},
-    {"lesson": 12, "id": "past", "ko": "-았/었어요", "zh": "{v}了（過去式）", "kind": "VA"},
-    {"lesson": 13, "id": "go", "ko": "-고", "zh": "{v}，然後…／又{v}", "kind": "VA"},
-    {"lesson": 13, "id": "lkkayo", "ko": "-(으)ㄹ까요?", "zh": "要不要{v}？", "kind": "V"},
-    {"lesson": 13, "id": "bsida", "ko": "-(으)ㅂ시다", "zh": "一起{v}吧", "kind": "V"},
-    {"lesson": 14, "id": "aseo", "ko": "-아서/어서", "zh": "因為{v}…", "kind": "VA"},
-    {"lesson": 15, "id": "mot", "ko": "못 + 동사", "zh": "不能{v}／不會{v}", "kind": "V"},
-    {"lesson": 15, "id": "jimot", "ko": "-지 못해요", "zh": "沒辦法{v}", "kind": "V"},
-    {"lesson": 16, "id": "jiman", "ko": "-지만", "zh": "雖然{v}，但是…", "kind": "VA"},
-    {"lesson": 16, "id": "want", "ko": "-고 싶어요", "zh": "想{v}", "kind": "V"},
-    {"lesson": 17, "id": "gijeon", "ko": "-기 전에", "zh": "{v}之前", "kind": "V"},
-    {"lesson": 17, "id": "ryeogo", "ko": "-(으)려고 해요", "zh": "打算{v}", "kind": "V"},
-    {"lesson": 18, "id": "ing", "ko": "-고 있어요", "zh": "正在{v}", "kind": "V"},
-    {"lesson": 19, "id": "nhue", "ko": "-(으)ㄴ 후에", "zh": "{v}之後", "kind": "V"},
-    {"lesson": 19, "id": "seyo", "ko": "-(으)세요", "zh": "請{v}", "kind": "V"},
-    {"lesson": 19, "id": "jimaseyo", "ko": "-지 마세요", "zh": "請不要{v}", "kind": "V"},
-    {"lesson": 20, "id": "lsu", "ko": "-(으)ㄹ 수 있어요", "zh": "可以{v}／會{v}", "kind": "V"},
-    {"lesson": 20, "id": "lgeo", "ko": "-(으)ㄹ 거예요", "zh": "要{v}（未來）", "kind": "VA"},
-    {"lesson": 21, "id": "reo", "ko": "-(으)러 가요", "zh": "去{v}", "kind": "V"},
-    {"lesson": 21, "id": "myeonseo", "ko": "-(으)면서", "zh": "一邊{v}一邊…", "kind": "V"},
-    {"lesson": 22, "id": "neunde", "ko": "-는데 / -(으)ㄴ데", "zh": "{v}，（說明情況）…", "kind": "VA"},
-    {"lesson": 23, "id": "nikka", "ko": "-(으)니까", "zh": "因為{v}，所以…", "kind": "VA"},
-    {"lesson": 23, "id": "juseyo", "ko": "-아/어 주세요", "zh": "請幫我{v}", "kind": "V"},
-    {"lesson": 24, "id": "myeon", "ko": "-(으)면", "zh": "如果{v}的話…", "kind": "VA"},
-    {"lesson": 24, "id": "dodwae", "ko": "-아/어도 돼요", "zh": "可以{v}嗎？／{v}也可以", "kind": "V"},
-    {"lesson": 24, "id": "andwae", "ko": "-(으)면 안 돼요", "zh": "不可以{v}", "kind": "V"},
-    {"lesson": 24, "id": "yahae", "ko": "-아/어야 해요", "zh": "必須{v}", "kind": "VA"}
-  ];
+  // ================= 서버 =================
+  // 이 파일에는 학생 정보와 수업 내용이 없어요. 이름과 번호를 서버가 확인한 뒤 본인 자료만 보내 줘요.
+  const SERVER = "https://fuchxrodlklxvuyonvvu.supabase.co", SERVER_KEY = "sb_publishable_xt3YMexgjiztwyjJOVQnzQ_VlYjz4a6";
+  async function askServer(fn, body) {
+    const res = await fetch(SERVER + '/rest/v1/rpc/' + fn, { method: 'POST', cache: 'no-store',
+      headers: { apikey: SERVER_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(res.status);
+    return fn === 'app_logout' ? null : res.json();
+  }
+  const checkStudent = (name, pin) => askServer('app_login', { p_app: 'ko', p_name: name, p_pin: pin, p_keep: false });
 
-  // 단어 (1~24과). 동사·형용사는 활용형을 미리 적어 둬요 (자동 변환 아님 → 불규칙도 정확).
-  // irr: 불규칙으로 모양이 바뀌는 활용 (빨간색으로 보여 줘요)
-  const VOCAB = [
-    {"lesson": 1, "ko": "저", "zh": "我", "pos": "기타"},
-    {"lesson": 1, "ko": "학생", "zh": "學生", "pos": "명사"},
-    {"lesson": 1, "ko": "선생님", "zh": "老師", "pos": "명사"},
-    {"lesson": 1, "ko": "회사원", "zh": "公司職員", "pos": "명사"},
-    {"lesson": 1, "ko": "대학생", "zh": "大學生", "pos": "명사"},
-    {"lesson": 1, "ko": "의사", "zh": "醫生", "pos": "명사"},
-    {"lesson": 1, "ko": "간호사", "zh": "護理師", "pos": "명사"},
-    {"lesson": 1, "ko": "요리사", "zh": "廚師", "pos": "명사"},
-    {"lesson": 1, "ko": "가수", "zh": "歌手", "pos": "명사"},
-    {"lesson": 1, "ko": "경찰", "zh": "警察", "pos": "명사"},
-    {"lesson": 1, "ko": "한국", "zh": "韓國", "pos": "명사"},
-    {"lesson": 1, "ko": "대만", "zh": "台灣", "pos": "명사"},
-    {"lesson": 1, "ko": "일본", "zh": "日本", "pos": "명사"},
-    {"lesson": 1, "ko": "미국", "zh": "美國", "pos": "명사"},
-    {"lesson": 2, "ko": "이것", "zh": "這個", "pos": "기타"},
-    {"lesson": 2, "ko": "그것", "zh": "那個", "pos": "기타"},
-    {"lesson": 2, "ko": "저것", "zh": "那邊那個", "pos": "기타"},
-    {"lesson": 2, "ko": "가방", "zh": "包包", "pos": "명사"},
-    {"lesson": 2, "ko": "연필", "zh": "鉛筆", "pos": "명사"},
-    {"lesson": 2, "ko": "우산", "zh": "雨傘", "pos": "명사"},
-    {"lesson": 2, "ko": "의자", "zh": "椅子", "pos": "명사"},
-    {"lesson": 2, "ko": "책상", "zh": "桌子", "pos": "명사"},
-    {"lesson": 2, "ko": "볼펜", "zh": "筆", "pos": "명사"},
-    {"lesson": 2, "ko": "컴퓨터", "zh": "電腦", "pos": "명사"},
-    {"lesson": 2, "ko": "핸드폰", "zh": "手機", "pos": "명사"},
-    {"lesson": 2, "ko": "자동차", "zh": "汽車", "pos": "명사"},
-    {"lesson": 2, "ko": "제", "zh": "我的（禮貌）", "pos": "기타"},
-    {"lesson": 2, "ko": "우리", "zh": "我們", "pos": "기타"},
-    {"lesson": 3, "ko": "있다", "zh": "有、在", "pos": "형용사", "forms": {"seumnida": "있습니다", "jiansseum": "있지 않습니다", "ayo": "있어요", "jiana": "있지 않아요", "past": "있었어요", "go": "있고", "aseo": "있어서", "jiman": "있지만", "lgeo": "있을 거예요", "neunde": "있는데", "nikka": "있으니까", "myeon": "있으면"}},
-    {"lesson": 3, "ko": "없다", "zh": "沒有、不在", "pos": "형용사", "forms": {"seumnida": "없습니다", "jiansseum": "없지 않습니다", "ayo": "없어요", "jiana": "없지 않아요", "past": "없었어요", "go": "없고", "aseo": "없어서", "jiman": "없지만", "lgeo": "없을 거예요", "neunde": "없는데", "nikka": "없으니까", "myeon": "없으면"}},
-    {"lesson": 3, "ko": "오빠/형", "zh": "哥哥", "pos": "명사"},
-    {"lesson": 3, "ko": "언니/누나", "zh": "姐姐", "pos": "명사"},
-    {"lesson": 3, "ko": "남동생", "zh": "弟弟", "pos": "명사"},
-    {"lesson": 3, "ko": "여동생", "zh": "妹妹", "pos": "명사"},
-    {"lesson": 3, "ko": "시간", "zh": "時間", "pos": "명사"},
-    {"lesson": 3, "ko": "돈", "zh": "錢", "pos": "명사"},
-    {"lesson": 3, "ko": "친구", "zh": "朋友", "pos": "명사"},
-    {"lesson": 3, "ko": "강아지", "zh": "小狗", "pos": "명사"},
-    {"lesson": 3, "ko": "사과", "zh": "蘋果", "pos": "명사"},
-    {"lesson": 3, "ko": "빵", "zh": "麵包", "pos": "명사"},
-    {"lesson": 4, "ko": "먹다", "zh": "吃", "pos": "동사", "forms": {"seumnida": "먹습니다", "jiansseum": "먹지 않습니다", "ayo": "먹어요", "an": "안 먹어요", "jiana": "먹지 않아요", "past": "먹었어요", "go": "먹고", "lkkayo": "먹을까요?", "bsida": "먹읍시다", "aseo": "먹어서", "mot": "못 먹어요", "jimot": "먹지 못해요", "jiman": "먹지만", "want": "먹고 싶어요", "gijeon": "먹기 전에", "ryeogo": "먹으려고 해요", "ing": "먹고 있어요", "nhue": "먹은 후에", "seyo": "먹으세요", "jimaseyo": "먹지 마세요", "lsu": "먹을 수 있어요", "lgeo": "먹을 거예요", "reo": "먹으러 가요", "myeonseo": "먹으면서", "neunde": "먹는데", "nikka": "먹으니까", "juseyo": "먹어 주세요", "myeon": "먹으면", "dodwae": "먹어도 돼요", "andwae": "먹으면 안 돼요", "yahae": "먹어야 해요"}},
-    {"lesson": 4, "ko": "마시다", "zh": "喝", "pos": "동사", "forms": {"seumnida": "마십니다", "jiansseum": "마시지 않습니다", "ayo": "마셔요", "an": "안 마셔요", "jiana": "마시지 않아요", "past": "마셨어요", "go": "마시고", "lkkayo": "마실까요?", "bsida": "마십시다", "aseo": "마셔서", "mot": "못 마셔요", "jimot": "마시지 못해요", "jiman": "마시지만", "want": "마시고 싶어요", "gijeon": "마시기 전에", "ryeogo": "마시려고 해요", "ing": "마시고 있어요", "nhue": "마신 후에", "seyo": "마시세요", "jimaseyo": "마시지 마세요", "lsu": "마실 수 있어요", "lgeo": "마실 거예요", "reo": "마시러 가요", "myeonseo": "마시면서", "neunde": "마시는데", "nikka": "마시니까", "juseyo": "마셔 주세요", "myeon": "마시면", "dodwae": "마셔도 돼요", "andwae": "마시면 안 돼요", "yahae": "마셔야 해요"}},
-    {"lesson": 4, "ko": "보다", "zh": "看", "pos": "동사", "forms": {"seumnida": "봅니다", "jiansseum": "보지 않습니다", "ayo": "봐요", "an": "안 봐요", "jiana": "보지 않아요", "past": "봤어요", "go": "보고", "lkkayo": "볼까요?", "bsida": "봅시다", "aseo": "봐서", "mot": "못 봐요", "jimot": "보지 못해요", "jiman": "보지만", "want": "보고 싶어요", "gijeon": "보기 전에", "ryeogo": "보려고 해요", "ing": "보고 있어요", "nhue": "본 후에", "seyo": "보세요", "jimaseyo": "보지 마세요", "lsu": "볼 수 있어요", "lgeo": "볼 거예요", "reo": "보러 가요", "myeonseo": "보면서", "neunde": "보는데", "nikka": "보니까", "juseyo": "봐 주세요", "myeon": "보면", "dodwae": "봐도 돼요", "andwae": "보면 안 돼요", "yahae": "봐야 해요"}},
-    {"lesson": 4, "ko": "읽다", "zh": "讀、看（書）", "pos": "동사", "forms": {"seumnida": "읽습니다", "jiansseum": "읽지 않습니다", "ayo": "읽어요", "an": "안 읽어요", "jiana": "읽지 않아요", "past": "읽었어요", "go": "읽고", "lkkayo": "읽을까요?", "bsida": "읽읍시다", "aseo": "읽어서", "mot": "못 읽어요", "jimot": "읽지 못해요", "jiman": "읽지만", "want": "읽고 싶어요", "gijeon": "읽기 전에", "ryeogo": "읽으려고 해요", "ing": "읽고 있어요", "nhue": "읽은 후에", "seyo": "읽으세요", "jimaseyo": "읽지 마세요", "lsu": "읽을 수 있어요", "lgeo": "읽을 거예요", "reo": "읽으러 가요", "myeonseo": "읽으면서", "neunde": "읽는데", "nikka": "읽으니까", "juseyo": "읽어 주세요", "myeon": "읽으면", "dodwae": "읽어도 돼요", "andwae": "읽으면 안 돼요", "yahae": "읽어야 해요"}},
-    {"lesson": 4, "ko": "만나다", "zh": "見面", "pos": "동사", "forms": {"seumnida": "만납니다", "jiansseum": "만나지 않습니다", "ayo": "만나요", "an": "안 만나요", "jiana": "만나지 않아요", "past": "만났어요", "go": "만나고", "lkkayo": "만날까요?", "bsida": "만납시다", "aseo": "만나서", "mot": "못 만나요", "jimot": "만나지 못해요", "jiman": "만나지만", "want": "만나고 싶어요", "gijeon": "만나기 전에", "ryeogo": "만나려고 해요", "ing": "만나고 있어요", "nhue": "만난 후에", "seyo": "만나세요", "jimaseyo": "만나지 마세요", "lsu": "만날 수 있어요", "lgeo": "만날 거예요", "reo": "만나러 가요", "myeonseo": "만나면서", "neunde": "만나는데", "nikka": "만나니까", "juseyo": "만나 주세요", "myeon": "만나면", "dodwae": "만나도 돼요", "andwae": "만나면 안 돼요", "yahae": "만나야 해요"}},
-    {"lesson": 4, "ko": "좋아하다", "zh": "喜歡", "pos": "동사", "forms": {"seumnida": "좋아합니다", "jiansseum": "좋아하지 않습니다", "ayo": "좋아해요", "an": "안 좋아해요", "jiana": "좋아하지 않아요", "past": "좋아했어요", "go": "좋아하고", "aseo": "좋아해서", "jiman": "좋아하지만", "want": "좋아하고 싶어요", "gijeon": "좋아하기 전에", "ryeogo": "좋아하려고 해요", "ing": "좋아하고 있어요", "nhue": "좋아한 후에", "jimaseyo": "좋아하지 마세요", "lsu": "좋아할 수 있어요", "lgeo": "좋아할 거예요", "neunde": "좋아하는데", "nikka": "좋아하니까", "myeon": "좋아하면", "dodwae": "좋아해도 돼요", "andwae": "좋아하면 안 돼요", "yahae": "좋아해야 해요"}},
-    {"lesson": 4, "ko": "밥", "zh": "飯", "pos": "명사"},
-    {"lesson": 4, "ko": "물", "zh": "水", "pos": "명사"},
-    {"lesson": 4, "ko": "커피", "zh": "咖啡", "pos": "명사"},
-    {"lesson": 4, "ko": "영화", "zh": "電影", "pos": "명사"},
-    {"lesson": 4, "ko": "책", "zh": "書", "pos": "명사"},
-    {"lesson": 4, "ko": "음악", "zh": "音樂", "pos": "명사"},
-    {"lesson": 4, "ko": "여행", "zh": "旅行", "pos": "명사"},
-    {"lesson": 4, "ko": "누구", "zh": "誰", "pos": "기타"},
-    {"lesson": 4, "ko": "무엇", "zh": "什麼", "pos": "기타"},
-    {"lesson": 5, "ko": "위", "zh": "上面", "pos": "명사"},
-    {"lesson": 5, "ko": "아래/밑", "zh": "下面", "pos": "명사"},
-    {"lesson": 5, "ko": "앞", "zh": "前面", "pos": "명사"},
-    {"lesson": 5, "ko": "뒤", "zh": "後面", "pos": "명사"},
-    {"lesson": 5, "ko": "옆", "zh": "旁邊", "pos": "명사"},
-    {"lesson": 5, "ko": "안", "zh": "裡面", "pos": "명사"},
-    {"lesson": 5, "ko": "밖", "zh": "外面", "pos": "명사"},
-    {"lesson": 5, "ko": "카페", "zh": "咖啡廳", "pos": "명사"},
-    {"lesson": 5, "ko": "은행", "zh": "銀行", "pos": "명사"},
-    {"lesson": 5, "ko": "편의점", "zh": "便利商店", "pos": "명사"},
-    {"lesson": 5, "ko": "집", "zh": "家", "pos": "명사"},
-    {"lesson": 5, "ko": "고양이", "zh": "貓", "pos": "명사"},
-    {"lesson": 5, "ko": "침대", "zh": "床", "pos": "명사"},
-    {"lesson": 5, "ko": "냉장고", "zh": "冰箱", "pos": "명사"},
-    {"lesson": 6, "ko": "가다", "zh": "去", "pos": "동사", "forms": {"seumnida": "갑니다", "jiansseum": "가지 않습니다", "ayo": "가요", "an": "안 가요", "jiana": "가지 않아요", "past": "갔어요", "go": "가고", "lkkayo": "갈까요?", "bsida": "갑시다", "aseo": "가서", "mot": "못 가요", "jimot": "가지 못해요", "jiman": "가지만", "want": "가고 싶어요", "gijeon": "가기 전에", "ryeogo": "가려고 해요", "ing": "가고 있어요", "nhue": "간 후에", "seyo": "가세요", "jimaseyo": "가지 마세요", "lsu": "갈 수 있어요", "lgeo": "갈 거예요", "myeonseo": "가면서", "neunde": "가는데", "nikka": "가니까", "juseyo": "가 주세요", "myeon": "가면", "dodwae": "가도 돼요", "andwae": "가면 안 돼요", "yahae": "가야 해요"}},
-    {"lesson": 6, "ko": "오다", "zh": "來", "pos": "동사", "forms": {"seumnida": "옵니다", "jiansseum": "오지 않습니다", "ayo": "와요", "an": "안 와요", "jiana": "오지 않아요", "past": "왔어요", "go": "오고", "lkkayo": "올까요?", "bsida": "옵시다", "aseo": "와서", "mot": "못 와요", "jimot": "오지 못해요", "jiman": "오지만", "want": "오고 싶어요", "gijeon": "오기 전에", "ryeogo": "오려고 해요", "ing": "오고 있어요", "nhue": "온 후에", "seyo": "오세요", "jimaseyo": "오지 마세요", "lsu": "올 수 있어요", "lgeo": "올 거예요", "myeonseo": "오면서", "neunde": "오는데", "nikka": "오니까", "juseyo": "와 주세요", "myeon": "오면", "dodwae": "와도 돼요", "andwae": "오면 안 돼요", "yahae": "와야 해요"}},
-    {"lesson": 6, "ko": "일어나다", "zh": "起床", "pos": "동사", "forms": {"seumnida": "일어납니다", "jiansseum": "일어나지 않습니다", "ayo": "일어나요", "an": "안 일어나요", "jiana": "일어나지 않아요", "past": "일어났어요", "go": "일어나고", "lkkayo": "일어날까요?", "bsida": "일어납시다", "aseo": "일어나서", "mot": "못 일어나요", "jimot": "일어나지 못해요", "jiman": "일어나지만", "want": "일어나고 싶어요", "gijeon": "일어나기 전에", "ryeogo": "일어나려고 해요", "ing": "일어나고 있어요", "nhue": "일어난 후에", "seyo": "일어나세요", "jimaseyo": "일어나지 마세요", "lsu": "일어날 수 있어요", "lgeo": "일어날 거예요", "myeonseo": "일어나면서", "neunde": "일어나는데", "nikka": "일어나니까", "juseyo": "일어나 주세요", "myeon": "일어나면", "dodwae": "일어나도 돼요", "andwae": "일어나면 안 돼요", "yahae": "일어나야 해요"}},
-    {"lesson": 6, "ko": "자다", "zh": "睡覺", "pos": "동사", "forms": {"seumnida": "잡니다", "jiansseum": "자지 않습니다", "ayo": "자요", "an": "안 자요", "jiana": "자지 않아요", "past": "잤어요", "go": "자고", "lkkayo": "잘까요?", "bsida": "잡시다", "aseo": "자서", "mot": "못 자요", "jimot": "자지 못해요", "jiman": "자지만", "want": "자고 싶어요", "gijeon": "자기 전에", "ryeogo": "자려고 해요", "ing": "자고 있어요", "nhue": "잔 후에", "seyo": "자세요", "jimaseyo": "자지 마세요", "lsu": "잘 수 있어요", "lgeo": "잘 거예요", "myeonseo": "자면서", "neunde": "자는데", "nikka": "자니까", "juseyo": "자 주세요", "myeon": "자면", "dodwae": "자도 돼요", "andwae": "자면 안 돼요", "yahae": "자야 해요"}},
-    {"lesson": 6, "ko": "공부하다", "zh": "讀書、學習", "pos": "동사", "forms": {"seumnida": "공부합니다", "jiansseum": "공부하지 않습니다", "ayo": "공부해요", "an": "공부 안 해요", "jiana": "공부하지 않아요", "past": "공부했어요", "go": "공부하고", "lkkayo": "공부할까요?", "bsida": "공부합시다", "aseo": "공부해서", "mot": "공부 못 해요", "jimot": "공부하지 못해요", "jiman": "공부하지만", "want": "공부하고 싶어요", "gijeon": "공부하기 전에", "ryeogo": "공부하려고 해요", "ing": "공부하고 있어요", "nhue": "공부한 후에", "seyo": "공부하세요", "jimaseyo": "공부하지 마세요", "lsu": "공부할 수 있어요", "lgeo": "공부할 거예요", "reo": "공부하러 가요", "myeonseo": "공부하면서", "neunde": "공부하는데", "nikka": "공부하니까", "juseyo": "공부해 주세요", "myeon": "공부하면", "dodwae": "공부해도 돼요", "andwae": "공부하면 안 돼요", "yahae": "공부해야 해요"}},
-    {"lesson": 6, "ko": "일하다", "zh": "工作", "pos": "동사", "forms": {"seumnida": "일합니다", "jiansseum": "일하지 않습니다", "ayo": "일해요", "an": "안 일해요", "jiana": "일하지 않아요", "past": "일했어요", "go": "일하고", "lkkayo": "일할까요?", "bsida": "일합시다", "aseo": "일해서", "mot": "못 일해요", "jimot": "일하지 못해요", "jiman": "일하지만", "want": "일하고 싶어요", "gijeon": "일하기 전에", "ryeogo": "일하려고 해요", "ing": "일하고 있어요", "nhue": "일한 후에", "seyo": "일하세요", "jimaseyo": "일하지 마세요", "lsu": "일할 수 있어요", "lgeo": "일할 거예요", "reo": "일하러 가요", "myeonseo": "일하면서", "neunde": "일하는데", "nikka": "일하니까", "juseyo": "일해 주세요", "myeon": "일하면", "dodwae": "일해도 돼요", "andwae": "일하면 안 돼요", "yahae": "일해야 해요"}},
-    {"lesson": 6, "ko": "배우다", "zh": "學", "pos": "동사", "forms": {"seumnida": "배웁니다", "jiansseum": "배우지 않습니다", "ayo": "배워요", "an": "안 배워요", "jiana": "배우지 않아요", "past": "배웠어요", "go": "배우고", "lkkayo": "배울까요?", "bsida": "배웁시다", "aseo": "배워서", "mot": "못 배워요", "jimot": "배우지 못해요", "jiman": "배우지만", "want": "배우고 싶어요", "gijeon": "배우기 전에", "ryeogo": "배우려고 해요", "ing": "배우고 있어요", "nhue": "배운 후에", "seyo": "배우세요", "jimaseyo": "배우지 마세요", "lsu": "배울 수 있어요", "lgeo": "배울 거예요", "reo": "배우러 가요", "myeonseo": "배우면서", "neunde": "배우는데", "nikka": "배우니까", "juseyo": "배워 주세요", "myeon": "배우면", "dodwae": "배워도 돼요", "andwae": "배우면 안 돼요", "yahae": "배워야 해요"}},
-    {"lesson": 6, "ko": "쉬다", "zh": "休息", "pos": "동사", "forms": {"seumnida": "쉽니다", "jiansseum": "쉬지 않습니다", "ayo": "쉬어요", "an": "안 쉬어요", "jiana": "쉬지 않아요", "past": "쉬었어요", "go": "쉬고", "lkkayo": "쉴까요?", "bsida": "쉽시다", "aseo": "쉬어서", "mot": "못 쉬어요", "jimot": "쉬지 못해요", "jiman": "쉬지만", "want": "쉬고 싶어요", "gijeon": "쉬기 전에", "ryeogo": "쉬려고 해요", "ing": "쉬고 있어요", "nhue": "쉰 후에", "seyo": "쉬세요", "jimaseyo": "쉬지 마세요", "lsu": "쉴 수 있어요", "lgeo": "쉴 거예요", "myeonseo": "쉬면서", "neunde": "쉬는데", "nikka": "쉬니까", "juseyo": "쉬어 주세요", "myeon": "쉬면", "dodwae": "쉬어도 돼요", "andwae": "쉬면 안 돼요", "yahae": "쉬어야 해요"}},
-    {"lesson": 6, "ko": "아침", "zh": "早上、早餐", "pos": "명사"},
-    {"lesson": 6, "ko": "점심", "zh": "中午、午餐", "pos": "명사"},
-    {"lesson": 6, "ko": "저녁", "zh": "晚上、晚餐", "pos": "명사"},
-    {"lesson": 6, "ko": "학교", "zh": "學校", "pos": "명사"},
-    {"lesson": 6, "ko": "회사", "zh": "公司", "pos": "명사"},
-    {"lesson": 6, "ko": "한국어", "zh": "韓文", "pos": "명사"},
-    {"lesson": 7, "ko": "운동하다", "zh": "運動", "pos": "동사", "forms": {"seumnida": "운동합니다", "jiansseum": "운동하지 않습니다", "ayo": "운동해요", "an": "운동 안 해요", "jiana": "운동하지 않아요", "past": "운동했어요", "go": "운동하고", "lkkayo": "운동할까요?", "bsida": "운동합시다", "aseo": "운동해서", "mot": "운동 못 해요", "jimot": "운동하지 못해요", "jiman": "운동하지만", "want": "운동하고 싶어요", "gijeon": "운동하기 전에", "ryeogo": "운동하려고 해요", "ing": "운동하고 있어요", "nhue": "운동한 후에", "seyo": "운동하세요", "jimaseyo": "운동하지 마세요", "lsu": "운동할 수 있어요", "lgeo": "운동할 거예요", "reo": "운동하러 가요", "myeonseo": "운동하면서", "neunde": "운동하는데", "nikka": "운동하니까", "juseyo": "운동해 주세요", "myeon": "운동하면", "dodwae": "운동해도 돼요", "andwae": "운동하면 안 돼요", "yahae": "운동해야 해요"}},
-    {"lesson": 7, "ko": "요리하다", "zh": "做菜", "pos": "동사", "forms": {"seumnida": "요리합니다", "jiansseum": "요리하지 않습니다", "ayo": "요리해요", "an": "요리 안 해요", "jiana": "요리하지 않아요", "past": "요리했어요", "go": "요리하고", "lkkayo": "요리할까요?", "bsida": "요리합시다", "aseo": "요리해서", "mot": "요리 못 해요", "jimot": "요리하지 못해요", "jiman": "요리하지만", "want": "요리하고 싶어요", "gijeon": "요리하기 전에", "ryeogo": "요리하려고 해요", "ing": "요리하고 있어요", "nhue": "요리한 후에", "seyo": "요리하세요", "jimaseyo": "요리하지 마세요", "lsu": "요리할 수 있어요", "lgeo": "요리할 거예요", "reo": "요리하러 가요", "myeonseo": "요리하면서", "neunde": "요리하는데", "nikka": "요리하니까", "juseyo": "요리해 주세요", "myeon": "요리하면", "dodwae": "요리해도 돼요", "andwae": "요리하면 안 돼요", "yahae": "요리해야 해요"}},
-    {"lesson": 7, "ko": "쇼핑하다", "zh": "逛街、購物", "pos": "동사", "forms": {"seumnida": "쇼핑합니다", "jiansseum": "쇼핑하지 않습니다", "ayo": "쇼핑해요", "an": "쇼핑 안 해요", "jiana": "쇼핑하지 않아요", "past": "쇼핑했어요", "go": "쇼핑하고", "lkkayo": "쇼핑할까요?", "bsida": "쇼핑합시다", "aseo": "쇼핑해서", "mot": "쇼핑 못 해요", "jimot": "쇼핑하지 못해요", "jiman": "쇼핑하지만", "want": "쇼핑하고 싶어요", "gijeon": "쇼핑하기 전에", "ryeogo": "쇼핑하려고 해요", "ing": "쇼핑하고 있어요", "nhue": "쇼핑한 후에", "seyo": "쇼핑하세요", "jimaseyo": "쇼핑하지 마세요", "lsu": "쇼핑할 수 있어요", "lgeo": "쇼핑할 거예요", "reo": "쇼핑하러 가요", "myeonseo": "쇼핑하면서", "neunde": "쇼핑하는데", "nikka": "쇼핑하니까", "juseyo": "쇼핑해 주세요", "myeon": "쇼핑하면", "dodwae": "쇼핑해도 돼요", "andwae": "쇼핑하면 안 돼요", "yahae": "쇼핑해야 해요"}},
-    {"lesson": 7, "ko": "여행하다", "zh": "旅行", "pos": "동사", "forms": {"seumnida": "여행합니다", "jiansseum": "여행하지 않습니다", "ayo": "여행해요", "an": "여행 안 해요", "jiana": "여행하지 않아요", "past": "여행했어요", "go": "여행하고", "lkkayo": "여행할까요?", "bsida": "여행합시다", "aseo": "여행해서", "mot": "여행 못 해요", "jimot": "여행하지 못해요", "jiman": "여행하지만", "want": "여행하고 싶어요", "gijeon": "여행하기 전에", "ryeogo": "여행하려고 해요", "ing": "여행하고 있어요", "nhue": "여행한 후에", "seyo": "여행하세요", "jimaseyo": "여행하지 마세요", "lsu": "여행할 수 있어요", "lgeo": "여행할 거예요", "reo": "여행하러 가요", "myeonseo": "여행하면서", "neunde": "여행하는데", "nikka": "여행하니까", "juseyo": "여행해 주세요", "myeon": "여행하면", "dodwae": "여행해도 돼요", "andwae": "여행하면 안 돼요", "yahae": "여행해야 해요"}},
-    {"lesson": 7, "ko": "하다", "zh": "做", "pos": "동사", "forms": {"seumnida": "합니다", "jiansseum": "하지 않습니다", "ayo": "해요", "an": "안 해요", "jiana": "하지 않아요", "past": "했어요", "go": "하고", "lkkayo": "할까요?", "bsida": "합시다", "aseo": "해서", "mot": "못 해요", "jimot": "하지 못해요", "jiman": "하지만", "want": "하고 싶어요", "gijeon": "하기 전에", "ryeogo": "하려고 해요", "ing": "하고 있어요", "nhue": "한 후에", "seyo": "하세요", "jimaseyo": "하지 마세요", "lsu": "할 수 있어요", "lgeo": "할 거예요", "reo": "하러 가요", "myeonseo": "하면서", "neunde": "하는데", "nikka": "하니까", "juseyo": "해 주세요", "myeon": "하면", "dodwae": "해도 돼요", "andwae": "하면 안 돼요", "yahae": "해야 해요"}},
-    {"lesson": 7, "ko": "엄마/어머니", "zh": "媽媽", "pos": "명사"},
-    {"lesson": 7, "ko": "아빠/아버지", "zh": "爸爸", "pos": "명사"},
-    {"lesson": 7, "ko": "가족", "zh": "家人", "pos": "명사"},
-    {"lesson": 7, "ko": "동생", "zh": "弟弟妹妹", "pos": "명사"},
-    {"lesson": 7, "ko": "드라마", "zh": "連續劇", "pos": "명사"},
-    {"lesson": 7, "ko": "텔레비전", "zh": "電視", "pos": "명사"},
-    {"lesson": 7, "ko": "영어", "zh": "英文", "pos": "명사"},
-    {"lesson": 8, "ko": "좋다", "zh": "好", "pos": "형용사", "forms": {"seumnida": "좋습니다", "jiansseum": "좋지 않습니다", "ayo": "좋아요", "an": "안 좋아요", "jiana": "좋지 않아요", "past": "좋았어요", "go": "좋고", "aseo": "좋아서", "jiman": "좋지만", "lgeo": "좋을 거예요", "neunde": "좋은데", "nikka": "좋으니까", "myeon": "좋으면"}},
-    {"lesson": 8, "ko": "나쁘다", "zh": "不好、壞", "pos": "형용사", "forms": {"seumnida": "나쁩니다", "jiansseum": "나쁘지 않습니다", "ayo": "나빠요", "an": "안 나빠요", "jiana": "나쁘지 않아요", "past": "나빴어요", "go": "나쁘고", "aseo": "나빠서", "jiman": "나쁘지만", "lgeo": "나쁠 거예요", "neunde": "나쁜데", "nikka": "나쁘니까", "myeon": "나쁘면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 8, "ko": "바쁘다", "zh": "忙", "pos": "형용사", "forms": {"seumnida": "바쁩니다", "jiansseum": "바쁘지 않습니다", "ayo": "바빠요", "an": "안 바빠요", "jiana": "바쁘지 않아요", "past": "바빴어요", "go": "바쁘고", "aseo": "바빠서", "jiman": "바쁘지만", "lgeo": "바쁠 거예요", "neunde": "바쁜데", "nikka": "바쁘니까", "myeon": "바쁘면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 8, "ko": "많다", "zh": "多", "pos": "형용사", "forms": {"seumnida": "많습니다", "jiansseum": "많지 않습니다", "ayo": "많아요", "an": "안 많아요", "jiana": "많지 않아요", "past": "많았어요", "go": "많고", "aseo": "많아서", "jiman": "많지만", "lgeo": "많을 거예요", "neunde": "많은데", "nikka": "많으니까", "myeon": "많으면"}},
-    {"lesson": 8, "ko": "적다", "zh": "少", "pos": "형용사", "forms": {"seumnida": "적습니다", "jiansseum": "적지 않습니다", "ayo": "적어요", "an": "안 적어요", "jiana": "적지 않아요", "past": "적었어요", "go": "적고", "aseo": "적어서", "jiman": "적지만", "lgeo": "적을 거예요", "neunde": "적은데", "nikka": "적으니까", "myeon": "적으면"}},
-    {"lesson": 8, "ko": "크다", "zh": "大", "pos": "형용사", "forms": {"seumnida": "큽니다", "jiansseum": "크지 않습니다", "ayo": "커요", "an": "안 커요", "jiana": "크지 않아요", "past": "컸어요", "go": "크고", "aseo": "커서", "jiman": "크지만", "lgeo": "클 거예요", "neunde": "큰데", "nikka": "크니까", "myeon": "크면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 8, "ko": "작다", "zh": "小", "pos": "형용사", "forms": {"seumnida": "작습니다", "jiansseum": "작지 않습니다", "ayo": "작아요", "an": "안 작아요", "jiana": "작지 않아요", "past": "작았어요", "go": "작고", "aseo": "작아서", "jiman": "작지만", "lgeo": "작을 거예요", "neunde": "작은데", "nikka": "작으니까", "myeon": "작으면"}},
-    {"lesson": 8, "ko": "덥다", "zh": "熱", "pos": "형용사", "forms": {"seumnida": "덥습니다", "jiansseum": "덥지 않습니다", "ayo": "더워요", "an": "안 더워요", "jiana": "덥지 않아요", "past": "더웠어요", "go": "덥고", "aseo": "더워서", "jiman": "덥지만", "lgeo": "더울 거예요", "neunde": "더운데", "nikka": "더우니까", "myeon": "더우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 8, "ko": "춥다", "zh": "冷", "pos": "형용사", "forms": {"seumnida": "춥습니다", "jiansseum": "춥지 않습니다", "ayo": "추워요", "an": "안 추워요", "jiana": "춥지 않아요", "past": "추웠어요", "go": "춥고", "aseo": "추워서", "jiman": "춥지만", "lgeo": "추울 거예요", "neunde": "추운데", "nikka": "추우니까", "myeon": "추우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 8, "ko": "빠르다", "zh": "快", "pos": "형용사", "forms": {"seumnida": "빠릅니다", "jiansseum": "빠르지 않습니다", "ayo": "빨라요", "an": "안 빨라요", "jiana": "빠르지 않아요", "past": "빨랐어요", "go": "빠르고", "aseo": "빨라서", "jiman": "빠르지만", "lgeo": "빠를 거예요", "neunde": "빠른데", "nikka": "빠르니까", "myeon": "빠르면"}, "irregular": "르 불규칙", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 8, "ko": "느리다", "zh": "慢", "pos": "형용사", "forms": {"seumnida": "느립니다", "jiansseum": "느리지 않습니다", "ayo": "느려요", "an": "안 느려요", "jiana": "느리지 않아요", "past": "느렸어요", "go": "느리고", "aseo": "느려서", "jiman": "느리지만", "lgeo": "느릴 거예요", "neunde": "느린데", "nikka": "느리니까", "myeon": "느리면"}},
-    {"lesson": 8, "ko": "예쁘다", "zh": "漂亮", "pos": "형용사", "forms": {"seumnida": "예쁩니다", "jiansseum": "예쁘지 않습니다", "ayo": "예뻐요", "an": "안 예뻐요", "jiana": "예쁘지 않아요", "past": "예뻤어요", "go": "예쁘고", "aseo": "예뻐서", "jiman": "예쁘지만", "lgeo": "예쁠 거예요", "neunde": "예쁜데", "nikka": "예쁘니까", "myeon": "예쁘면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 8, "ko": "날씨", "zh": "天氣", "pos": "명사"},
-    {"lesson": 8, "ko": "키", "zh": "身高", "pos": "명사"},
-    {"lesson": 8, "ko": "방", "zh": "房間", "pos": "명사"},
-    {"lesson": 9, "ko": "주다", "zh": "給", "pos": "동사", "forms": {"seumnida": "줍니다", "jiansseum": "주지 않습니다", "ayo": "줘요", "an": "안 줘요", "jiana": "주지 않아요", "past": "줬어요", "go": "주고", "lkkayo": "줄까요?", "bsida": "줍시다", "aseo": "줘서", "mot": "못 줘요", "jimot": "주지 못해요", "jiman": "주지만", "want": "주고 싶어요", "gijeon": "주기 전에", "ryeogo": "주려고 해요", "ing": "주고 있어요", "nhue": "준 후에", "seyo": "주세요", "jimaseyo": "주지 마세요", "lsu": "줄 수 있어요", "lgeo": "줄 거예요", "reo": "주러 가요", "myeonseo": "주면서", "neunde": "주는데", "nikka": "주니까", "juseyo": "줘 주세요", "myeon": "주면", "dodwae": "줘도 돼요", "andwae": "주면 안 돼요", "yahae": "줘야 해요"}},
-    {"lesson": 9, "ko": "쓰다", "zh": "寫", "pos": "동사", "forms": {"seumnida": "씁니다", "jiansseum": "쓰지 않습니다", "ayo": "써요", "an": "안 써요", "jiana": "쓰지 않아요", "past": "썼어요", "go": "쓰고", "lkkayo": "쓸까요?", "bsida": "씁시다", "aseo": "써서", "mot": "못 써요", "jimot": "쓰지 못해요", "jiman": "쓰지만", "want": "쓰고 싶어요", "gijeon": "쓰기 전에", "ryeogo": "쓰려고 해요", "ing": "쓰고 있어요", "nhue": "쓴 후에", "seyo": "쓰세요", "jimaseyo": "쓰지 마세요", "lsu": "쓸 수 있어요", "lgeo": "쓸 거예요", "reo": "쓰러 가요", "myeonseo": "쓰면서", "neunde": "쓰는데", "nikka": "쓰니까", "juseyo": "써 주세요", "myeon": "쓰면", "dodwae": "써도 돼요", "andwae": "쓰면 안 돼요", "yahae": "써야 해요"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 9, "ko": "찍다", "zh": "拍（照）", "pos": "동사", "forms": {"seumnida": "찍습니다", "jiansseum": "찍지 않습니다", "ayo": "찍어요", "an": "안 찍어요", "jiana": "찍지 않아요", "past": "찍었어요", "go": "찍고", "lkkayo": "찍을까요?", "bsida": "찍읍시다", "aseo": "찍어서", "mot": "못 찍어요", "jimot": "찍지 못해요", "jiman": "찍지만", "want": "찍고 싶어요", "gijeon": "찍기 전에", "ryeogo": "찍으려고 해요", "ing": "찍고 있어요", "nhue": "찍은 후에", "seyo": "찍으세요", "jimaseyo": "찍지 마세요", "lsu": "찍을 수 있어요", "lgeo": "찍을 거예요", "reo": "찍으러 가요", "myeonseo": "찍으면서", "neunde": "찍는데", "nikka": "찍으니까", "juseyo": "찍어 주세요", "myeon": "찍으면", "dodwae": "찍어도 돼요", "andwae": "찍으면 안 돼요", "yahae": "찍어야 해요"}},
-    {"lesson": 9, "ko": "전화하다", "zh": "打電話", "pos": "동사", "forms": {"seumnida": "전화합니다", "jiansseum": "전화하지 않습니다", "ayo": "전화해요", "an": "전화 안 해요", "jiana": "전화하지 않아요", "past": "전화했어요", "go": "전화하고", "lkkayo": "전화할까요?", "bsida": "전화합시다", "aseo": "전화해서", "mot": "전화 못 해요", "jimot": "전화하지 못해요", "jiman": "전화하지만", "want": "전화하고 싶어요", "gijeon": "전화하기 전에", "ryeogo": "전화하려고 해요", "ing": "전화하고 있어요", "nhue": "전화한 후에", "seyo": "전화하세요", "jimaseyo": "전화하지 마세요", "lsu": "전화할 수 있어요", "lgeo": "전화할 거예요", "reo": "전화하러 가요", "myeonseo": "전화하면서", "neunde": "전화하는데", "nikka": "전화하니까", "juseyo": "전화해 주세요", "myeon": "전화하면", "dodwae": "전화해도 돼요", "andwae": "전화하면 안 돼요", "yahae": "전화해야 해요"}},
-    {"lesson": 9, "ko": "산책하다", "zh": "散步", "pos": "동사", "forms": {"seumnida": "산책합니다", "jiansseum": "산책하지 않습니다", "ayo": "산책해요", "an": "산책 안 해요", "jiana": "산책하지 않아요", "past": "산책했어요", "go": "산책하고", "lkkayo": "산책할까요?", "bsida": "산책합시다", "aseo": "산책해서", "mot": "산책 못 해요", "jimot": "산책하지 못해요", "jiman": "산책하지만", "want": "산책하고 싶어요", "gijeon": "산책하기 전에", "ryeogo": "산책하려고 해요", "ing": "산책하고 있어요", "nhue": "산책한 후에", "seyo": "산책하세요", "jimaseyo": "산책하지 마세요", "lsu": "산책할 수 있어요", "lgeo": "산책할 거예요", "reo": "산책하러 가요", "myeonseo": "산책하면서", "neunde": "산책하는데", "nikka": "산책하니까", "juseyo": "산책해 주세요", "myeon": "산책하면", "dodwae": "산책해도 돼요", "andwae": "산책하면 안 돼요", "yahae": "산책해야 해요"}},
-    {"lesson": 9, "ko": "선물", "zh": "禮物", "pos": "명사"},
-    {"lesson": 9, "ko": "편지", "zh": "信", "pos": "명사"},
-    {"lesson": 9, "ko": "사진", "zh": "照片", "pos": "명사"},
-    {"lesson": 9, "ko": "공원", "zh": "公園", "pos": "명사"},
-    {"lesson": 9, "ko": "도서관", "zh": "圖書館", "pos": "명사"},
-    {"lesson": 9, "ko": "식당", "zh": "餐廳", "pos": "명사"},
-    {"lesson": 10, "ko": "사다", "zh": "買", "pos": "동사", "forms": {"seumnida": "삽니다", "jiansseum": "사지 않습니다", "ayo": "사요", "an": "안 사요", "jiana": "사지 않아요", "past": "샀어요", "go": "사고", "lkkayo": "살까요?", "bsida": "삽시다", "aseo": "사서", "mot": "못 사요", "jimot": "사지 못해요", "jiman": "사지만", "want": "사고 싶어요", "gijeon": "사기 전에", "ryeogo": "사려고 해요", "ing": "사고 있어요", "nhue": "산 후에", "seyo": "사세요", "jimaseyo": "사지 마세요", "lsu": "살 수 있어요", "lgeo": "살 거예요", "reo": "사러 가요", "myeonseo": "사면서", "neunde": "사는데", "nikka": "사니까", "juseyo": "사 주세요", "myeon": "사면", "dodwae": "사도 돼요", "andwae": "사면 안 돼요", "yahae": "사야 해요"}},
-    {"lesson": 10, "ko": "얼마", "zh": "多少錢", "pos": "기타"},
-    {"lesson": 10, "ko": "전부", "zh": "全部", "pos": "기타"},
-    {"lesson": 10, "ko": "김밥", "zh": "紫菜飯捲", "pos": "명사"},
-    {"lesson": 10, "ko": "떡볶이", "zh": "辣炒年糕", "pos": "명사"},
-    {"lesson": 10, "ko": "케이크", "zh": "蛋糕", "pos": "명사"},
-    {"lesson": 10, "ko": "라면", "zh": "泡麵", "pos": "명사"},
-    {"lesson": 10, "ko": "우유", "zh": "牛奶", "pos": "명사"},
-    {"lesson": 10, "ko": "원", "zh": "韓元", "pos": "명사"},
-    {"lesson": 10, "ko": "천", "zh": "千", "pos": "명사"},
-    {"lesson": 10, "ko": "만", "zh": "萬", "pos": "명사"},
-    {"lesson": 11, "ko": "생일", "zh": "生日", "pos": "명사"},
-    {"lesson": 11, "ko": "언제", "zh": "什麼時候", "pos": "기타"},
-    {"lesson": 11, "ko": "어제", "zh": "昨天", "pos": "명사"},
-    {"lesson": 11, "ko": "오늘", "zh": "今天", "pos": "명사"},
-    {"lesson": 11, "ko": "내일", "zh": "明天", "pos": "명사"},
-    {"lesson": 11, "ko": "주말", "zh": "週末", "pos": "명사"},
-    {"lesson": 11, "ko": "작년", "zh": "去年", "pos": "명사"},
-    {"lesson": 11, "ko": "올해", "zh": "今年", "pos": "명사"},
-    {"lesson": 11, "ko": "내년", "zh": "明年", "pos": "명사"},
-    {"lesson": 11, "ko": "월요일", "zh": "星期一", "pos": "명사"},
-    {"lesson": 11, "ko": "금요일", "zh": "星期五", "pos": "명사"},
-    {"lesson": 11, "ko": "시험", "zh": "考試", "pos": "명사"},
-    {"lesson": 12, "ko": "놀다", "zh": "玩", "pos": "동사", "forms": {"seumnida": "놉니다", "jiansseum": "놀지 않습니다", "ayo": "놀아요", "an": "안 놀아요", "jiana": "놀지 않아요", "past": "놀았어요", "go": "놀고", "lkkayo": "놀까요?", "bsida": "놉시다", "aseo": "놀아서", "mot": "못 놀아요", "jimot": "놀지 못해요", "jiman": "놀지만", "want": "놀고 싶어요", "gijeon": "놀기 전에", "ryeogo": "놀려고 해요", "ing": "놀고 있어요", "nhue": "논 후에", "seyo": "노세요", "jimaseyo": "놀지 마세요", "lsu": "놀 수 있어요", "lgeo": "놀 거예요", "myeonseo": "놀면서", "neunde": "노는데", "nikka": "노니까", "juseyo": "놀아 주세요", "myeon": "놀면", "dodwae": "놀아도 돼요", "andwae": "놀면 안 돼요", "yahae": "놀아야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "bsida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 12, "ko": "걷다", "zh": "走路", "pos": "동사", "forms": {"seumnida": "걷습니다", "jiansseum": "걷지 않습니다", "ayo": "걸어요", "an": "안 걸어요", "jiana": "걷지 않아요", "past": "걸었어요", "go": "걷고", "lkkayo": "걸을까요?", "bsida": "걸읍시다", "aseo": "걸어서", "mot": "못 걸어요", "jimot": "걷지 못해요", "jiman": "걷지만", "want": "걷고 싶어요", "gijeon": "걷기 전에", "ryeogo": "걸으려고 해요", "ing": "걷고 있어요", "nhue": "걸은 후에", "seyo": "걸으세요", "jimaseyo": "걷지 마세요", "lsu": "걸을 수 있어요", "lgeo": "걸을 거예요", "reo": "걸으러 가요", "myeonseo": "걸으면서", "neunde": "걷는데", "nikka": "걸으니까", "juseyo": "걸어 주세요", "myeon": "걸으면", "dodwae": "걸어도 돼요", "andwae": "걸으면 안 돼요", "yahae": "걸어야 해요"}, "irregular": "ㄷ 불규칙", "irr": ["ayo", "an", "past", "lkkayo", "bsida", "aseo", "mot", "ryeogo", "nhue", "seyo", "lsu", "lgeo", "reo", "myeonseo", "nikka", "juseyo", "myeon", "dodwae", "andwae", "yahae"]},
-    {"lesson": 12, "ko": "출근하다", "zh": "上班", "pos": "동사", "forms": {"seumnida": "출근합니다", "jiansseum": "출근하지 않습니다", "ayo": "출근해요", "an": "출근 안 해요", "jiana": "출근하지 않아요", "past": "출근했어요", "go": "출근하고", "lkkayo": "출근할까요?", "bsida": "출근합시다", "aseo": "출근해서", "mot": "출근 못 해요", "jimot": "출근하지 못해요", "jiman": "출근하지만", "want": "출근하고 싶어요", "gijeon": "출근하기 전에", "ryeogo": "출근하려고 해요", "ing": "출근하고 있어요", "nhue": "출근한 후에", "seyo": "출근하세요", "jimaseyo": "출근하지 마세요", "lsu": "출근할 수 있어요", "lgeo": "출근할 거예요", "myeonseo": "출근하면서", "neunde": "출근하는데", "nikka": "출근하니까", "juseyo": "출근해 주세요", "myeon": "출근하면", "dodwae": "출근해도 돼요", "andwae": "출근하면 안 돼요", "yahae": "출근해야 해요"}},
-    {"lesson": 12, "ko": "퇴근하다", "zh": "下班", "pos": "동사", "forms": {"seumnida": "퇴근합니다", "jiansseum": "퇴근하지 않습니다", "ayo": "퇴근해요", "an": "퇴근 안 해요", "jiana": "퇴근하지 않아요", "past": "퇴근했어요", "go": "퇴근하고", "lkkayo": "퇴근할까요?", "bsida": "퇴근합시다", "aseo": "퇴근해서", "mot": "퇴근 못 해요", "jimot": "퇴근하지 못해요", "jiman": "퇴근하지만", "want": "퇴근하고 싶어요", "gijeon": "퇴근하기 전에", "ryeogo": "퇴근하려고 해요", "ing": "퇴근하고 있어요", "nhue": "퇴근한 후에", "seyo": "퇴근하세요", "jimaseyo": "퇴근하지 마세요", "lsu": "퇴근할 수 있어요", "lgeo": "퇴근할 거예요", "myeonseo": "퇴근하면서", "neunde": "퇴근하는데", "nikka": "퇴근하니까", "juseyo": "퇴근해 주세요", "myeon": "퇴근하면", "dodwae": "퇴근해도 돼요", "andwae": "퇴근하면 안 돼요", "yahae": "퇴근해야 해요"}},
-    {"lesson": 12, "ko": "재미있다", "zh": "有趣", "pos": "형용사", "forms": {"seumnida": "재미있습니다", "jiansseum": "재미있지 않습니다", "ayo": "재미있어요", "jiana": "재미있지 않아요", "past": "재미있었어요", "go": "재미있고", "aseo": "재미있어서", "jiman": "재미있지만", "lgeo": "재미있을 거예요", "neunde": "재미있는데", "nikka": "재미있으니까", "myeon": "재미있으면"}},
-    {"lesson": 12, "ko": "어렵다", "zh": "難", "pos": "형용사", "forms": {"seumnida": "어렵습니다", "jiansseum": "어렵지 않습니다", "ayo": "어려워요", "an": "안 어려워요", "jiana": "어렵지 않아요", "past": "어려웠어요", "go": "어렵고", "aseo": "어려워서", "jiman": "어렵지만", "lgeo": "어려울 거예요", "neunde": "어려운데", "nikka": "어려우니까", "myeon": "어려우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 12, "ko": "맛있다", "zh": "好吃", "pos": "형용사", "forms": {"seumnida": "맛있습니다", "jiansseum": "맛있지 않습니다", "ayo": "맛있어요", "jiana": "맛있지 않아요", "past": "맛있었어요", "go": "맛있고", "aseo": "맛있어서", "jiman": "맛있지만", "lgeo": "맛있을 거예요", "neunde": "맛있는데", "nikka": "맛있으니까", "myeon": "맛있으면"}},
-    {"lesson": 12, "ko": "여름", "zh": "夏天", "pos": "명사"},
-    {"lesson": 12, "ko": "겨울", "zh": "冬天", "pos": "명사"},
-    {"lesson": 12, "ko": "벚꽃", "zh": "櫻花", "pos": "명사"},
-    {"lesson": 12, "ko": "파스타", "zh": "義大利麵", "pos": "명사"},
-    {"lesson": 13, "ko": "끝나다", "zh": "結束", "pos": "동사", "forms": {"seumnida": "끝납니다", "jiansseum": "끝나지 않습니다", "ayo": "끝나요", "an": "안 끝나요", "jiana": "끝나지 않아요", "past": "끝났어요", "go": "끝나고", "aseo": "끝나서", "jiman": "끝나지만", "gijeon": "끝나기 전에", "ing": "끝나고 있어요", "nhue": "끝난 후에", "lgeo": "끝날 거예요", "neunde": "끝나는데", "nikka": "끝나니까", "myeon": "끝나면"}},
-    {"lesson": 13, "ko": "주문하다", "zh": "點餐", "pos": "동사", "forms": {"seumnida": "주문합니다", "jiansseum": "주문하지 않습니다", "ayo": "주문해요", "an": "주문 안 해요", "jiana": "주문하지 않아요", "past": "주문했어요", "go": "주문하고", "lkkayo": "주문할까요?", "bsida": "주문합시다", "aseo": "주문해서", "mot": "주문 못 해요", "jimot": "주문하지 못해요", "jiman": "주문하지만", "want": "주문하고 싶어요", "gijeon": "주문하기 전에", "ryeogo": "주문하려고 해요", "ing": "주문하고 있어요", "nhue": "주문한 후에", "seyo": "주문하세요", "jimaseyo": "주문하지 마세요", "lsu": "주문할 수 있어요", "lgeo": "주문할 거예요", "reo": "주문하러 가요", "myeonseo": "주문하면서", "neunde": "주문하는데", "nikka": "주문하니까", "juseyo": "주문해 주세요", "myeon": "주문하면", "dodwae": "주문해도 돼요", "andwae": "주문하면 안 돼요", "yahae": "주문해야 해요"}},
-    {"lesson": 13, "ko": "출발하다", "zh": "出發", "pos": "동사", "forms": {"seumnida": "출발합니다", "jiansseum": "출발하지 않습니다", "ayo": "출발해요", "an": "출발 안 해요", "jiana": "출발하지 않아요", "past": "출발했어요", "go": "출발하고", "lkkayo": "출발할까요?", "bsida": "출발합시다", "aseo": "출발해서", "mot": "출발 못 해요", "jimot": "출발하지 못해요", "jiman": "출발하지만", "want": "출발하고 싶어요", "gijeon": "출발하기 전에", "ryeogo": "출발하려고 해요", "ing": "출발하고 있어요", "nhue": "출발한 후에", "seyo": "출발하세요", "jimaseyo": "출발하지 마세요", "lsu": "출발할 수 있어요", "lgeo": "출발할 거예요", "myeonseo": "출발하면서", "neunde": "출발하는데", "nikka": "출발하니까", "juseyo": "출발해 주세요", "myeon": "출발하면", "dodwae": "출발해도 돼요", "andwae": "출발하면 안 돼요", "yahae": "출발해야 해요"}},
-    {"lesson": 13, "ko": "앉다", "zh": "坐", "pos": "동사", "forms": {"seumnida": "앉습니다", "jiansseum": "앉지 않습니다", "ayo": "앉아요", "an": "안 앉아요", "jiana": "앉지 않아요", "past": "앉았어요", "go": "앉고", "lkkayo": "앉을까요?", "bsida": "앉읍시다", "aseo": "앉아서", "mot": "못 앉아요", "jimot": "앉지 못해요", "jiman": "앉지만", "want": "앉고 싶어요", "gijeon": "앉기 전에", "ryeogo": "앉으려고 해요", "ing": "앉고 있어요", "nhue": "앉은 후에", "seyo": "앉으세요", "jimaseyo": "앉지 마세요", "lsu": "앉을 수 있어요", "lgeo": "앉을 거예요", "myeonseo": "앉으면서", "neunde": "앉는데", "nikka": "앉으니까", "juseyo": "앉아 주세요", "myeon": "앉으면", "dodwae": "앉아도 돼요", "andwae": "앉으면 안 돼요", "yahae": "앉아야 해요"}},
-    {"lesson": 13, "ko": "이야기하다", "zh": "聊天", "pos": "동사", "forms": {"seumnida": "이야기합니다", "jiansseum": "이야기하지 않습니다", "ayo": "이야기해요", "an": "이야기 안 해요", "jiana": "이야기하지 않아요", "past": "이야기했어요", "go": "이야기하고", "lkkayo": "이야기할까요?", "bsida": "이야기합시다", "aseo": "이야기해서", "mot": "이야기 못 해요", "jimot": "이야기하지 못해요", "jiman": "이야기하지만", "want": "이야기하고 싶어요", "gijeon": "이야기하기 전에", "ryeogo": "이야기하려고 해요", "ing": "이야기하고 있어요", "nhue": "이야기한 후에", "seyo": "이야기하세요", "jimaseyo": "이야기하지 마세요", "lsu": "이야기할 수 있어요", "lgeo": "이야기할 거예요", "reo": "이야기하러 가요", "myeonseo": "이야기하면서", "neunde": "이야기하는데", "nikka": "이야기하니까", "juseyo": "이야기해 주세요", "myeon": "이야기하면", "dodwae": "이야기해도 돼요", "andwae": "이야기하면 안 돼요", "yahae": "이야기해야 해요"}},
-    {"lesson": 13, "ko": "연습하다", "zh": "練習", "pos": "동사", "forms": {"seumnida": "연습합니다", "jiansseum": "연습하지 않습니다", "ayo": "연습해요", "an": "연습 안 해요", "jiana": "연습하지 않아요", "past": "연습했어요", "go": "연습하고", "lkkayo": "연습할까요?", "bsida": "연습합시다", "aseo": "연습해서", "mot": "연습 못 해요", "jimot": "연습하지 못해요", "jiman": "연습하지만", "want": "연습하고 싶어요", "gijeon": "연습하기 전에", "ryeogo": "연습하려고 해요", "ing": "연습하고 있어요", "nhue": "연습한 후에", "seyo": "연습하세요", "jimaseyo": "연습하지 마세요", "lsu": "연습할 수 있어요", "lgeo": "연습할 거예요", "reo": "연습하러 가요", "myeonseo": "연습하면서", "neunde": "연습하는데", "nikka": "연습하니까", "juseyo": "연습해 주세요", "myeon": "연습하면", "dodwae": "연습해도 돼요", "andwae": "연습하면 안 돼요", "yahae": "연습해야 해요"}},
-    {"lesson": 13, "ko": "깨끗하다", "zh": "乾淨", "pos": "형용사", "forms": {"seumnida": "깨끗합니다", "jiansseum": "깨끗하지 않습니다", "ayo": "깨끗해요", "an": "안 깨끗해요", "jiana": "깨끗하지 않아요", "past": "깨끗했어요", "go": "깨끗하고", "aseo": "깨끗해서", "jiman": "깨끗하지만", "lgeo": "깨끗할 거예요", "neunde": "깨끗한데", "nikka": "깨끗하니까", "myeon": "깨끗하면"}},
-    {"lesson": 13, "ko": "조용하다", "zh": "安靜", "pos": "형용사", "forms": {"seumnida": "조용합니다", "jiansseum": "조용하지 않습니다", "ayo": "조용해요", "an": "안 조용해요", "jiana": "조용하지 않아요", "past": "조용했어요", "go": "조용하고", "aseo": "조용해서", "jiman": "조용하지만", "lgeo": "조용할 거예요", "neunde": "조용한데", "nikka": "조용하니까", "myeon": "조용하면"}},
-    {"lesson": 13, "ko": "쉽다", "zh": "簡單", "pos": "형용사", "forms": {"seumnida": "쉽습니다", "jiansseum": "쉽지 않습니다", "ayo": "쉬워요", "an": "안 쉬워요", "jiana": "쉽지 않아요", "past": "쉬웠어요", "go": "쉽고", "aseo": "쉬워서", "jiman": "쉽지만", "lgeo": "쉬울 거예요", "neunde": "쉬운데", "nikka": "쉬우니까", "myeon": "쉬우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 13, "ko": "싸다", "zh": "便宜", "pos": "형용사", "forms": {"seumnida": "쌉니다", "jiansseum": "싸지 않습니다", "ayo": "싸요", "an": "안 싸요", "jiana": "싸지 않아요", "past": "쌌어요", "go": "싸고", "aseo": "싸서", "jiman": "싸지만", "lgeo": "쌀 거예요", "neunde": "싼데", "nikka": "싸니까", "myeon": "싸면"}},
-    {"lesson": 13, "ko": "비가 오다", "zh": "下雨", "pos": "동사", "forms": {"seumnida": "비가 옵니다", "jiansseum": "비가 오지 않습니다", "ayo": "비가 와요", "an": "비가 안 와요", "jiana": "비가 오지 않아요", "past": "비가 왔어요", "go": "비가 오고", "aseo": "비가 와서", "jiman": "비가 오지만", "gijeon": "비가 오기 전에", "ing": "비가 오고 있어요", "nhue": "비가 온 후에", "lgeo": "비가 올 거예요", "neunde": "비가 오는데", "nikka": "비가 오니까", "myeon": "비가 오면"}},
-    {"lesson": 13, "ko": "자리", "zh": "位子", "pos": "명사"},
-    {"lesson": 14, "ko": "맵다", "zh": "辣", "pos": "형용사", "forms": {"seumnida": "맵습니다", "jiansseum": "맵지 않습니다", "ayo": "매워요", "an": "안 매워요", "jiana": "맵지 않아요", "past": "매웠어요", "go": "맵고", "aseo": "매워서", "jiman": "맵지만", "lgeo": "매울 거예요", "neunde": "매운데", "nikka": "매우니까", "myeon": "매우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 14, "ko": "달다", "zh": "甜", "pos": "형용사", "forms": {"seumnida": "답니다", "jiansseum": "달지 않습니다", "ayo": "달아요", "an": "안 달아요", "jiana": "달지 않아요", "past": "달았어요", "go": "달고", "aseo": "달아서", "jiman": "달지만", "lgeo": "달 거예요", "neunde": "단데", "nikka": "다니까", "myeon": "달면"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "neunde", "nikka"]},
-    {"lesson": 14, "ko": "짜다", "zh": "鹹", "pos": "형용사", "forms": {"seumnida": "짭니다", "jiansseum": "짜지 않습니다", "ayo": "짜요", "an": "안 짜요", "jiana": "짜지 않아요", "past": "짰어요", "go": "짜고", "aseo": "짜서", "jiman": "짜지만", "lgeo": "짤 거예요", "neunde": "짠데", "nikka": "짜니까", "myeon": "짜면"}},
-    {"lesson": 14, "ko": "시다", "zh": "酸", "pos": "형용사", "forms": {"seumnida": "십니다", "jiansseum": "시지 않습니다", "ayo": "셔요", "an": "안 셔요", "jiana": "시지 않아요", "past": "셨어요", "go": "시고", "aseo": "셔서", "jiman": "시지만", "lgeo": "실 거예요", "neunde": "신데", "nikka": "시니까", "myeon": "시면"}},
-    {"lesson": 14, "ko": "쓰다(맛)", "zh": "苦", "pos": "형용사", "forms": {"seumnida": "씁니다", "jiansseum": "쓰지 않습니다", "ayo": "써요", "an": "안 써요", "jiana": "쓰지 않아요", "past": "썼어요", "go": "쓰고", "aseo": "써서", "jiman": "쓰지만", "lgeo": "쓸 거예요", "neunde": "쓴데", "nikka": "쓰니까", "myeon": "쓰면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 14, "ko": "맛없다", "zh": "不好吃", "pos": "형용사", "forms": {"seumnida": "맛없습니다", "jiansseum": "맛없지 않습니다", "ayo": "맛없어요", "jiana": "맛없지 않아요", "past": "맛없었어요", "go": "맛없고", "aseo": "맛없어서", "jiman": "맛없지만", "lgeo": "맛없을 거예요", "neunde": "맛없는데", "nikka": "맛없으니까", "myeon": "맛없으면"}},
-    {"lesson": 14, "ko": "아프다", "zh": "痛、不舒服", "pos": "형용사", "forms": {"seumnida": "아픕니다", "jiansseum": "아프지 않습니다", "ayo": "아파요", "an": "안 아파요", "jiana": "아프지 않아요", "past": "아팠어요", "go": "아프고", "aseo": "아파서", "jiman": "아프지만", "lgeo": "아플 거예요", "neunde": "아픈데", "nikka": "아프니까", "myeon": "아프면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 14, "ko": "배가 고프다", "zh": "肚子餓", "pos": "형용사", "forms": {"seumnida": "배가 고픕니다", "jiansseum": "배가 고프지 않습니다", "ayo": "배가 고파요", "an": "배가 안 고파요", "jiana": "배가 고프지 않아요", "past": "배가 고팠어요", "go": "배가 고프고", "aseo": "배가 고파서", "jiman": "배가 고프지만", "lgeo": "배가 고플 거예요", "neunde": "배가 고픈데", "nikka": "배가 고프니까", "myeon": "배가 고프면"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 14, "ko": "켜다", "zh": "打開（電器）", "pos": "동사", "forms": {"seumnida": "켭니다", "jiansseum": "켜지 않습니다", "ayo": "켜요", "an": "안 켜요", "jiana": "켜지 않아요", "past": "켰어요", "go": "켜고", "lkkayo": "켤까요?", "bsida": "켭시다", "aseo": "켜서", "mot": "못 켜요", "jimot": "켜지 못해요", "jiman": "켜지만", "want": "켜고 싶어요", "gijeon": "켜기 전에", "ryeogo": "켜려고 해요", "ing": "켜고 있어요", "nhue": "켠 후에", "seyo": "켜세요", "jimaseyo": "켜지 마세요", "lsu": "켤 수 있어요", "lgeo": "켤 거예요", "reo": "켜러 가요", "myeonseo": "켜면서", "neunde": "켜는데", "nikka": "켜니까", "juseyo": "켜 주세요", "myeon": "켜면", "dodwae": "켜도 돼요", "andwae": "켜면 안 돼요", "yahae": "켜야 해요"}},
-    {"lesson": 14, "ko": "다치다", "zh": "受傷", "pos": "동사", "forms": {"seumnida": "다칩니다", "jiansseum": "다치지 않습니다", "ayo": "다쳐요", "an": "안 다쳐요", "jiana": "다치지 않아요", "past": "다쳤어요", "go": "다치고", "aseo": "다쳐서", "jiman": "다치지만", "gijeon": "다치기 전에", "ing": "다치고 있어요", "nhue": "다친 후에", "jimaseyo": "다치지 마세요", "lsu": "다칠 수 있어요", "lgeo": "다칠 거예요", "neunde": "다치는데", "nikka": "다치니까", "myeon": "다치면"}},
-    {"lesson": 14, "ko": "즐겁다", "zh": "開心", "pos": "형용사", "forms": {"seumnida": "즐겁습니다", "jiansseum": "즐겁지 않습니다", "ayo": "즐거워요", "an": "안 즐거워요", "jiana": "즐겁지 않아요", "past": "즐거웠어요", "go": "즐겁고", "aseo": "즐거워서", "jiman": "즐겁지만", "lgeo": "즐거울 거예요", "neunde": "즐거운데", "nikka": "즐거우니까", "myeon": "즐거우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 14, "ko": "병원", "zh": "醫院", "pos": "명사"},
-    {"lesson": 14, "ko": "김치", "zh": "泡菜", "pos": "명사"},
-    {"lesson": 15, "ko": "잘하다", "zh": "擅長", "pos": "동사", "forms": {"seumnida": "잘합니다", "jiansseum": "잘하지 않습니다", "ayo": "잘해요", "an": "안 잘해요", "jiana": "잘하지 않아요", "past": "잘했어요", "go": "잘하고", "aseo": "잘해서", "jiman": "잘하지만", "want": "잘하고 싶어요", "gijeon": "잘하기 전에", "ryeogo": "잘하려고 해요", "ing": "잘하고 있어요", "nhue": "잘한 후에", "jimaseyo": "잘하지 마세요", "lsu": "잘할 수 있어요", "lgeo": "잘할 거예요", "neunde": "잘하는데", "nikka": "잘하니까", "myeon": "잘하면", "dodwae": "잘해도 돼요", "andwae": "잘하면 안 돼요", "yahae": "잘해야 해요"}},
-    {"lesson": 15, "ko": "못하다", "zh": "不擅長", "pos": "동사", "forms": {"seumnida": "못합니다", "jiansseum": "못하지 않습니다", "ayo": "못해요", "jiana": "못하지 않아요", "past": "못했어요", "go": "못하고", "aseo": "못해서", "jiman": "못하지만", "gijeon": "못하기 전에", "ing": "못하고 있어요", "nhue": "못한 후에", "lgeo": "못할 거예요", "neunde": "못하는데", "nikka": "못하니까", "myeon": "못하면"}},
-    {"lesson": 15, "ko": "치다", "zh": "彈、打（球）", "pos": "동사", "forms": {"seumnida": "칩니다", "jiansseum": "치지 않습니다", "ayo": "쳐요", "an": "안 쳐요", "jiana": "치지 않아요", "past": "쳤어요", "go": "치고", "lkkayo": "칠까요?", "bsida": "칩시다", "aseo": "쳐서", "mot": "못 쳐요", "jimot": "치지 못해요", "jiman": "치지만", "want": "치고 싶어요", "gijeon": "치기 전에", "ryeogo": "치려고 해요", "ing": "치고 있어요", "nhue": "친 후에", "seyo": "치세요", "jimaseyo": "치지 마세요", "lsu": "칠 수 있어요", "lgeo": "칠 거예요", "reo": "치러 가요", "myeonseo": "치면서", "neunde": "치는데", "nikka": "치니까", "juseyo": "쳐 주세요", "myeon": "치면", "dodwae": "쳐도 돼요", "andwae": "치면 안 돼요", "yahae": "쳐야 해요"}},
-    {"lesson": 15, "ko": "타다", "zh": "騎、搭", "pos": "동사", "forms": {"seumnida": "탑니다", "jiansseum": "타지 않습니다", "ayo": "타요", "an": "안 타요", "jiana": "타지 않아요", "past": "탔어요", "go": "타고", "lkkayo": "탈까요?", "bsida": "탑시다", "aseo": "타서", "mot": "못 타요", "jimot": "타지 못해요", "jiman": "타지만", "want": "타고 싶어요", "gijeon": "타기 전에", "ryeogo": "타려고 해요", "ing": "타고 있어요", "nhue": "탄 후에", "seyo": "타세요", "jimaseyo": "타지 마세요", "lsu": "탈 수 있어요", "lgeo": "탈 거예요", "reo": "타러 가요", "myeonseo": "타면서", "neunde": "타는데", "nikka": "타니까", "juseyo": "타 주세요", "myeon": "타면", "dodwae": "타도 돼요", "andwae": "타면 안 돼요", "yahae": "타야 해요"}},
-    {"lesson": 15, "ko": "운전하다", "zh": "開車", "pos": "동사", "forms": {"seumnida": "운전합니다", "jiansseum": "운전하지 않습니다", "ayo": "운전해요", "an": "운전 안 해요", "jiana": "운전하지 않아요", "past": "운전했어요", "go": "운전하고", "lkkayo": "운전할까요?", "bsida": "운전합시다", "aseo": "운전해서", "mot": "운전 못 해요", "jimot": "운전하지 못해요", "jiman": "운전하지만", "want": "운전하고 싶어요", "gijeon": "운전하기 전에", "ryeogo": "운전하려고 해요", "ing": "운전하고 있어요", "nhue": "운전한 후에", "seyo": "운전하세요", "jimaseyo": "운전하지 마세요", "lsu": "운전할 수 있어요", "lgeo": "운전할 거예요", "reo": "운전하러 가요", "myeonseo": "운전하면서", "neunde": "운전하는데", "nikka": "운전하니까", "juseyo": "운전해 주세요", "myeon": "운전하면", "dodwae": "운전해도 돼요", "andwae": "운전하면 안 돼요", "yahae": "운전해야 해요"}},
-    {"lesson": 15, "ko": "감기에 걸리다", "zh": "感冒", "pos": "동사", "forms": {"seumnida": "감기에 걸립니다", "jiansseum": "감기에 걸리지 않습니다", "ayo": "감기에 걸려요", "an": "감기에 안 걸려요", "jiana": "감기에 걸리지 않아요", "past": "감기에 걸렸어요", "go": "감기에 걸리고", "aseo": "감기에 걸려서", "jiman": "감기에 걸리지만", "gijeon": "감기에 걸리기 전에", "ing": "감기에 걸리고 있어요", "nhue": "감기에 걸린 후에", "jimaseyo": "감기에 걸리지 마세요", "lsu": "감기에 걸릴 수 있어요", "lgeo": "감기에 걸릴 거예요", "neunde": "감기에 걸리는데", "nikka": "감기에 걸리니까", "myeon": "감기에 걸리면"}},
-    {"lesson": 15, "ko": "수영", "zh": "游泳", "pos": "명사"},
-    {"lesson": 15, "ko": "축구", "zh": "足球", "pos": "명사"},
-    {"lesson": 15, "ko": "농구", "zh": "籃球", "pos": "명사"},
-    {"lesson": 15, "ko": "야구", "zh": "棒球", "pos": "명사"},
-    {"lesson": 15, "ko": "테니스", "zh": "網球", "pos": "명사"},
-    {"lesson": 15, "ko": "자전거", "zh": "腳踏車", "pos": "명사"},
-    {"lesson": 15, "ko": "피아노", "zh": "鋼琴", "pos": "명사"},
-    {"lesson": 16, "ko": "피곤하다", "zh": "累", "pos": "형용사", "forms": {"seumnida": "피곤합니다", "jiansseum": "피곤하지 않습니다", "ayo": "피곤해요", "an": "안 피곤해요", "jiana": "피곤하지 않아요", "past": "피곤했어요", "go": "피곤하고", "aseo": "피곤해서", "jiman": "피곤하지만", "lgeo": "피곤할 거예요", "neunde": "피곤한데", "nikka": "피곤하니까", "myeon": "피곤하면"}},
-    {"lesson": 16, "ko": "비싸다", "zh": "貴", "pos": "형용사", "forms": {"seumnida": "비쌉니다", "jiansseum": "비싸지 않습니다", "ayo": "비싸요", "an": "안 비싸요", "jiana": "비싸지 않아요", "past": "비쌌어요", "go": "비싸고", "aseo": "비싸서", "jiman": "비싸지만", "lgeo": "비쌀 거예요", "neunde": "비싼데", "nikka": "비싸니까", "myeon": "비싸면"}},
-    {"lesson": 16, "ko": "행복하다", "zh": "幸福", "pos": "형용사", "forms": {"seumnida": "행복합니다", "jiansseum": "행복하지 않습니다", "ayo": "행복해요", "an": "안 행복해요", "jiana": "행복하지 않아요", "past": "행복했어요", "go": "행복하고", "aseo": "행복해서", "jiman": "행복하지만", "lgeo": "행복할 거예요", "neunde": "행복한데", "nikka": "행복하니까", "myeon": "행복하면"}},
-    {"lesson": 16, "ko": "배부르다", "zh": "飽", "pos": "형용사", "forms": {"seumnida": "배부릅니다", "jiansseum": "배부르지 않습니다", "ayo": "배불러요", "an": "안 배불러요", "jiana": "배부르지 않아요", "past": "배불렀어요", "go": "배부르고", "aseo": "배불러서", "jiman": "배부르지만", "lgeo": "배부를 거예요", "neunde": "배부른데", "nikka": "배부르니까", "myeon": "배부르면"}, "irregular": "르 불규칙", "irr": ["ayo", "an", "past", "aseo"]},
-    {"lesson": 16, "ko": "사귀다", "zh": "交（朋友）", "pos": "동사", "forms": {"seumnida": "사귑니다", "jiansseum": "사귀지 않습니다", "ayo": "사귀어요", "an": "안 사귀어요", "jiana": "사귀지 않아요", "past": "사귀었어요", "go": "사귀고", "lkkayo": "사귈까요?", "bsida": "사귑시다", "aseo": "사귀어서", "mot": "못 사귀어요", "jimot": "사귀지 못해요", "jiman": "사귀지만", "want": "사귀고 싶어요", "gijeon": "사귀기 전에", "ryeogo": "사귀려고 해요", "ing": "사귀고 있어요", "nhue": "사귄 후에", "seyo": "사귀세요", "jimaseyo": "사귀지 마세요", "lsu": "사귈 수 있어요", "lgeo": "사귈 거예요", "reo": "사귀러 가요", "myeonseo": "사귀면서", "neunde": "사귀는데", "nikka": "사귀니까", "juseyo": "사귀어 주세요", "myeon": "사귀면", "dodwae": "사귀어도 돼요", "andwae": "사귀면 안 돼요", "yahae": "사귀어야 해요"}},
-    {"lesson": 16, "ko": "시작하다", "zh": "開始", "pos": "동사", "forms": {"seumnida": "시작합니다", "jiansseum": "시작하지 않습니다", "ayo": "시작해요", "an": "시작 안 해요", "jiana": "시작하지 않아요", "past": "시작했어요", "go": "시작하고", "lkkayo": "시작할까요?", "bsida": "시작합시다", "aseo": "시작해서", "mot": "시작 못 해요", "jimot": "시작하지 못해요", "jiman": "시작하지만", "want": "시작하고 싶어요", "gijeon": "시작하기 전에", "ryeogo": "시작하려고 해요", "ing": "시작하고 있어요", "nhue": "시작한 후에", "seyo": "시작하세요", "jimaseyo": "시작하지 마세요", "lsu": "시작할 수 있어요", "lgeo": "시작할 거예요", "reo": "시작하러 가요", "myeonseo": "시작하면서", "neunde": "시작하는데", "nikka": "시작하니까", "juseyo": "시작해 주세요", "myeon": "시작하면", "dodwae": "시작해도 돼요", "andwae": "시작하면 안 돼요", "yahae": "시작해야 해요"}},
-    {"lesson": 16, "ko": "보내다", "zh": "度過、寄", "pos": "동사", "forms": {"seumnida": "보냅니다", "jiansseum": "보내지 않습니다", "ayo": "보내요", "an": "안 보내요", "jiana": "보내지 않아요", "past": "보냈어요", "go": "보내고", "lkkayo": "보낼까요?", "bsida": "보냅시다", "aseo": "보내서", "mot": "못 보내요", "jimot": "보내지 못해요", "jiman": "보내지만", "want": "보내고 싶어요", "gijeon": "보내기 전에", "ryeogo": "보내려고 해요", "ing": "보내고 있어요", "nhue": "보낸 후에", "seyo": "보내세요", "jimaseyo": "보내지 마세요", "lsu": "보낼 수 있어요", "lgeo": "보낼 거예요", "reo": "보내러 가요", "myeonseo": "보내면서", "neunde": "보내는데", "nikka": "보내니까", "juseyo": "보내 주세요", "myeon": "보내면", "dodwae": "보내도 돼요", "andwae": "보내면 안 돼요", "yahae": "보내야 해요"}},
-    {"lesson": 16, "ko": "합격하다", "zh": "合格、考上", "pos": "동사", "forms": {"seumnida": "합격합니다", "jiansseum": "합격하지 않습니다", "ayo": "합격해요", "an": "합격 안 해요", "jiana": "합격하지 않아요", "past": "합격했어요", "go": "합격하고", "lkkayo": "합격할까요?", "bsida": "합격합시다", "aseo": "합격해서", "mot": "합격 못 해요", "jimot": "합격하지 못해요", "jiman": "합격하지만", "want": "합격하고 싶어요", "gijeon": "합격하기 전에", "ryeogo": "합격하려고 해요", "ing": "합격하고 있어요", "nhue": "합격한 후에", "seyo": "합격하세요", "jimaseyo": "합격하지 마세요", "lsu": "합격할 수 있어요", "lgeo": "합격할 거예요", "reo": "합격하러 가요", "myeonseo": "합격하면서", "neunde": "합격하는데", "nikka": "합격하니까", "juseyo": "합격해 주세요", "myeon": "합격하면", "dodwae": "합격해도 돼요", "andwae": "합격하면 안 돼요", "yahae": "합격해야 해요"}},
-    {"lesson": 16, "ko": "야근하다", "zh": "加班", "pos": "동사", "forms": {"seumnida": "야근합니다", "jiansseum": "야근하지 않습니다", "ayo": "야근해요", "an": "야근 안 해요", "jiana": "야근하지 않아요", "past": "야근했어요", "go": "야근하고", "lkkayo": "야근할까요?", "bsida": "야근합시다", "aseo": "야근해서", "mot": "야근 못 해요", "jimot": "야근하지 못해요", "jiman": "야근하지만", "want": "야근하고 싶어요", "gijeon": "야근하기 전에", "ryeogo": "야근하려고 해요", "ing": "야근하고 있어요", "nhue": "야근한 후에", "seyo": "야근하세요", "jimaseyo": "야근하지 마세요", "lsu": "야근할 수 있어요", "lgeo": "야근할 거예요", "reo": "야근하러 가요", "myeonseo": "야근하면서", "neunde": "야근하는데", "nikka": "야근하니까", "juseyo": "야근해 주세요", "myeon": "야근하면", "dodwae": "야근해도 돼요", "andwae": "야근하면 안 돼요", "yahae": "야근해야 해요"}},
-    {"lesson": 16, "ko": "춤을 추다", "zh": "跳舞", "pos": "동사", "forms": {"seumnida": "춤을 춥니다", "jiansseum": "춤을 추지 않습니다", "ayo": "춤을 춰요", "an": "춤을 안 춰요", "jiana": "춤을 추지 않아요", "past": "춤을 췄어요", "go": "춤을 추고", "lkkayo": "춤을 출까요?", "bsida": "춤을 춥시다", "aseo": "춤을 춰서", "mot": "춤을 못 춰요", "jimot": "춤을 추지 못해요", "jiman": "춤을 추지만", "want": "춤을 추고 싶어요", "gijeon": "춤을 추기 전에", "ryeogo": "춤을 추려고 해요", "ing": "춤을 추고 있어요", "nhue": "춤을 춘 후에", "seyo": "춤을 추세요", "jimaseyo": "춤을 추지 마세요", "lsu": "춤을 출 수 있어요", "lgeo": "춤을 출 거예요", "reo": "춤을 추러 가요", "myeonseo": "춤을 추면서", "neunde": "춤을 추는데", "nikka": "춤을 추니까", "juseyo": "춤을 춰 주세요", "myeon": "춤을 추면", "dodwae": "춤을 춰도 돼요", "andwae": "춤을 추면 안 돼요", "yahae": "춤을 춰야 해요"}},
-    {"lesson": 16, "ko": "비행기", "zh": "飛機", "pos": "명사"},
-    {"lesson": 16, "ko": "카메라", "zh": "相機", "pos": "명사"},
-    {"lesson": 16, "ko": "재료", "zh": "材料、食材", "pos": "명사"},
-    {"lesson": 17, "ko": "씻다", "zh": "洗", "pos": "동사", "forms": {"seumnida": "씻습니다", "jiansseum": "씻지 않습니다", "ayo": "씻어요", "an": "안 씻어요", "jiana": "씻지 않아요", "past": "씻었어요", "go": "씻고", "lkkayo": "씻을까요?", "bsida": "씻읍시다", "aseo": "씻어서", "mot": "못 씻어요", "jimot": "씻지 못해요", "jiman": "씻지만", "want": "씻고 싶어요", "gijeon": "씻기 전에", "ryeogo": "씻으려고 해요", "ing": "씻고 있어요", "nhue": "씻은 후에", "seyo": "씻으세요", "jimaseyo": "씻지 마세요", "lsu": "씻을 수 있어요", "lgeo": "씻을 거예요", "reo": "씻으러 가요", "myeonseo": "씻으면서", "neunde": "씻는데", "nikka": "씻으니까", "juseyo": "씻어 주세요", "myeon": "씻으면", "dodwae": "씻어도 돼요", "andwae": "씻으면 안 돼요", "yahae": "씻어야 해요"}},
-    {"lesson": 17, "ko": "예약하다", "zh": "預約、訂", "pos": "동사", "forms": {"seumnida": "예약합니다", "jiansseum": "예약하지 않습니다", "ayo": "예약해요", "an": "예약 안 해요", "jiana": "예약하지 않아요", "past": "예약했어요", "go": "예약하고", "lkkayo": "예약할까요?", "bsida": "예약합시다", "aseo": "예약해서", "mot": "예약 못 해요", "jimot": "예약하지 못해요", "jiman": "예약하지만", "want": "예약하고 싶어요", "gijeon": "예약하기 전에", "ryeogo": "예약하려고 해요", "ing": "예약하고 있어요", "nhue": "예약한 후에", "seyo": "예약하세요", "jimaseyo": "예약하지 마세요", "lsu": "예약할 수 있어요", "lgeo": "예약할 거예요", "reo": "예약하러 가요", "myeonseo": "예약하면서", "neunde": "예약하는데", "nikka": "예약하니까", "juseyo": "예약해 주세요", "myeon": "예약하면", "dodwae": "예약해도 돼요", "andwae": "예약하면 안 돼요", "yahae": "예약해야 해요"}},
-    {"lesson": 17, "ko": "닦다", "zh": "擦、刷", "pos": "동사", "forms": {"seumnida": "닦습니다", "jiansseum": "닦지 않습니다", "ayo": "닦아요", "an": "안 닦아요", "jiana": "닦지 않아요", "past": "닦았어요", "go": "닦고", "lkkayo": "닦을까요?", "bsida": "닦읍시다", "aseo": "닦아서", "mot": "못 닦아요", "jimot": "닦지 못해요", "jiman": "닦지만", "want": "닦고 싶어요", "gijeon": "닦기 전에", "ryeogo": "닦으려고 해요", "ing": "닦고 있어요", "nhue": "닦은 후에", "seyo": "닦으세요", "jimaseyo": "닦지 마세요", "lsu": "닦을 수 있어요", "lgeo": "닦을 거예요", "reo": "닦으러 가요", "myeonseo": "닦으면서", "neunde": "닦는데", "nikka": "닦으니까", "juseyo": "닦아 주세요", "myeon": "닦으면", "dodwae": "닦아도 돼요", "andwae": "닦으면 안 돼요", "yahae": "닦아야 해요"}},
-    {"lesson": 17, "ko": "싸다(짐)", "zh": "打包（行李）", "pos": "동사", "forms": {"seumnida": "쌉니다", "jiansseum": "싸지 않습니다", "ayo": "싸요", "an": "안 싸요", "jiana": "싸지 않아요", "past": "쌌어요", "go": "싸고", "lkkayo": "쌀까요?", "bsida": "쌉시다", "aseo": "싸서", "mot": "못 싸요", "jimot": "싸지 못해요", "jiman": "싸지만", "want": "싸고 싶어요", "gijeon": "싸기 전에", "ryeogo": "싸려고 해요", "ing": "싸고 있어요", "nhue": "싼 후에", "seyo": "싸세요", "jimaseyo": "싸지 마세요", "lsu": "쌀 수 있어요", "lgeo": "쌀 거예요", "reo": "싸러 가요", "myeonseo": "싸면서", "neunde": "싸는데", "nikka": "싸니까", "juseyo": "싸 주세요", "myeon": "싸면", "dodwae": "싸도 돼요", "andwae": "싸면 안 돼요", "yahae": "싸야 해요"}},
-    {"lesson": 17, "ko": "복습하다", "zh": "複習", "pos": "동사", "forms": {"seumnida": "복습합니다", "jiansseum": "복습하지 않습니다", "ayo": "복습해요", "an": "복습 안 해요", "jiana": "복습하지 않아요", "past": "복습했어요", "go": "복습하고", "lkkayo": "복습할까요?", "bsida": "복습합시다", "aseo": "복습해서", "mot": "복습 못 해요", "jimot": "복습하지 못해요", "jiman": "복습하지만", "want": "복습하고 싶어요", "gijeon": "복습하기 전에", "ryeogo": "복습하려고 해요", "ing": "복습하고 있어요", "nhue": "복습한 후에", "seyo": "복습하세요", "jimaseyo": "복습하지 마세요", "lsu": "복습할 수 있어요", "lgeo": "복습할 거예요", "reo": "복습하러 가요", "myeonseo": "복습하면서", "neunde": "복습하는데", "nikka": "복습하니까", "juseyo": "복습해 주세요", "myeon": "복습하면", "dodwae": "복습해도 돼요", "andwae": "복습하면 안 돼요", "yahae": "복습해야 해요"}},
-    {"lesson": 17, "ko": "졸리다", "zh": "想睡", "pos": "형용사", "forms": {"seumnida": "졸립니다", "jiansseum": "졸리지 않습니다", "ayo": "졸려요", "an": "안 졸려요", "jiana": "졸리지 않아요", "past": "졸렸어요", "go": "졸리고", "aseo": "졸려서", "jiman": "졸리지만", "lgeo": "졸릴 거예요", "neunde": "졸린데", "nikka": "졸리니까", "myeon": "졸리면"}},
-    {"lesson": 17, "ko": "늦다", "zh": "晚、遲", "pos": "형용사", "forms": {"seumnida": "늦습니다", "jiansseum": "늦지 않습니다", "ayo": "늦어요", "an": "안 늦어요", "jiana": "늦지 않아요", "past": "늦었어요", "go": "늦고", "aseo": "늦어서", "jiman": "늦지만", "lgeo": "늦을 거예요", "neunde": "늦은데", "nikka": "늦으니까", "myeon": "늦으면"}},
-    {"lesson": 17, "ko": "모으다", "zh": "存、收集", "pos": "동사", "forms": {"seumnida": "모읍니다", "jiansseum": "모으지 않습니다", "ayo": "모아요", "an": "안 모아요", "jiana": "모으지 않아요", "past": "모았어요", "go": "모으고", "lkkayo": "모을까요?", "bsida": "모읍시다", "aseo": "모아서", "mot": "못 모아요", "jimot": "모으지 못해요", "jiman": "모으지만", "want": "모으고 싶어요", "gijeon": "모으기 전에", "ryeogo": "모으려고 해요", "ing": "모으고 있어요", "nhue": "모은 후에", "seyo": "모으세요", "jimaseyo": "모으지 마세요", "lsu": "모을 수 있어요", "lgeo": "모을 거예요", "reo": "모으러 가요", "myeonseo": "모으면서", "neunde": "모으는데", "nikka": "모으니까", "juseyo": "모아 주세요", "myeon": "모으면", "dodwae": "모아도 돼요", "andwae": "모으면 안 돼요", "yahae": "모아야 해요"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 17, "ko": "자르다", "zh": "剪", "pos": "동사", "forms": {"seumnida": "자릅니다", "jiansseum": "자르지 않습니다", "ayo": "잘라요", "an": "안 잘라요", "jiana": "자르지 않아요", "past": "잘랐어요", "go": "자르고", "lkkayo": "자를까요?", "bsida": "자릅시다", "aseo": "잘라서", "mot": "못 잘라요", "jimot": "자르지 못해요", "jiman": "자르지만", "want": "자르고 싶어요", "gijeon": "자르기 전에", "ryeogo": "자르려고 해요", "ing": "자르고 있어요", "nhue": "자른 후에", "seyo": "자르세요", "jimaseyo": "자르지 마세요", "lsu": "자를 수 있어요", "lgeo": "자를 거예요", "reo": "자르러 가요", "myeonseo": "자르면서", "neunde": "자르는데", "nikka": "자르니까", "juseyo": "잘라 주세요", "myeon": "자르면", "dodwae": "잘라도 돼요", "andwae": "자르면 안 돼요", "yahae": "잘라야 해요"}, "irregular": "르 불규칙", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 17, "ko": "등록하다", "zh": "報名、註冊", "pos": "동사", "forms": {"seumnida": "등록합니다", "jiansseum": "등록하지 않습니다", "ayo": "등록해요", "an": "등록 안 해요", "jiana": "등록하지 않아요", "past": "등록했어요", "go": "등록하고", "lkkayo": "등록할까요?", "bsida": "등록합시다", "aseo": "등록해서", "mot": "등록 못 해요", "jimot": "등록하지 못해요", "jiman": "등록하지만", "want": "등록하고 싶어요", "gijeon": "등록하기 전에", "ryeogo": "등록하려고 해요", "ing": "등록하고 있어요", "nhue": "등록한 후에", "seyo": "등록하세요", "jimaseyo": "등록하지 마세요", "lsu": "등록할 수 있어요", "lgeo": "등록할 거예요", "reo": "등록하러 가요", "myeonseo": "등록하면서", "neunde": "등록하는데", "nikka": "등록하니까", "juseyo": "등록해 주세요", "myeon": "등록하면", "dodwae": "등록해도 돼요", "andwae": "등록하면 안 돼요", "yahae": "등록해야 해요"}},
-    {"lesson": 17, "ko": "눕다", "zh": "躺", "pos": "동사", "forms": {"seumnida": "눕습니다", "jiansseum": "눕지 않습니다", "ayo": "누워요", "an": "안 누워요", "jiana": "눕지 않아요", "past": "누웠어요", "go": "눕고", "lkkayo": "누울까요?", "bsida": "누웁시다", "aseo": "누워서", "mot": "못 누워요", "jimot": "눕지 못해요", "jiman": "눕지만", "want": "눕고 싶어요", "gijeon": "눕기 전에", "ryeogo": "누우려고 해요", "ing": "눕고 있어요", "nhue": "누운 후에", "seyo": "누우세요", "jimaseyo": "눕지 마세요", "lsu": "누울 수 있어요", "lgeo": "누울 거예요", "myeonseo": "누우면서", "neunde": "눕는데", "nikka": "누우니까", "juseyo": "누워 주세요", "myeon": "누우면", "dodwae": "누워도 돼요", "andwae": "누우면 안 돼요", "yahae": "누워야 해요"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "lkkayo", "bsida", "aseo", "mot", "ryeogo", "nhue", "seyo", "lsu", "lgeo", "myeonseo", "nikka", "juseyo", "myeon", "dodwae", "andwae", "yahae"]},
-    {"lesson": 17, "ko": "신다", "zh": "穿（鞋）", "pos": "동사", "forms": {"seumnida": "신습니다", "jiansseum": "신지 않습니다", "ayo": "신어요", "an": "안 신어요", "jiana": "신지 않아요", "past": "신었어요", "go": "신고", "lkkayo": "신을까요?", "bsida": "신읍시다", "aseo": "신어서", "mot": "못 신어요", "jimot": "신지 못해요", "jiman": "신지만", "want": "신고 싶어요", "gijeon": "신기 전에", "ryeogo": "신으려고 해요", "ing": "신고 있어요", "nhue": "신은 후에", "seyo": "신으세요", "jimaseyo": "신지 마세요", "lsu": "신을 수 있어요", "lgeo": "신을 거예요", "myeonseo": "신으면서", "neunde": "신는데", "nikka": "신으니까", "juseyo": "신어 주세요", "myeon": "신으면", "dodwae": "신어도 돼요", "andwae": "신으면 안 돼요", "yahae": "신어야 해요"}},
-    {"lesson": 17, "ko": "호텔", "zh": "飯店", "pos": "명사"},
-    {"lesson": 17, "ko": "이를 닦다", "zh": "刷牙", "pos": "동사", "forms": {"seumnida": "이를 닦습니다", "jiansseum": "이를 닦지 않습니다", "ayo": "이를 닦아요", "an": "이를 안 닦아요", "jiana": "이를 닦지 않아요", "past": "이를 닦았어요", "go": "이를 닦고", "lkkayo": "이를 닦을까요?", "bsida": "이를 닦읍시다", "aseo": "이를 닦아서", "mot": "이를 못 닦아요", "jimot": "이를 닦지 못해요", "jiman": "이를 닦지만", "want": "이를 닦고 싶어요", "gijeon": "이를 닦기 전에", "ryeogo": "이를 닦으려고 해요", "ing": "이를 닦고 있어요", "nhue": "이를 닦은 후에", "seyo": "이를 닦으세요", "jimaseyo": "이를 닦지 마세요", "lsu": "이를 닦을 수 있어요", "lgeo": "이를 닦을 거예요", "reo": "이를 닦으러 가요", "myeonseo": "이를 닦으면서", "neunde": "이를 닦는데", "nikka": "이를 닦으니까", "juseyo": "이를 닦아 주세요", "myeon": "이를 닦으면", "dodwae": "이를 닦아도 돼요", "andwae": "이를 닦으면 안 돼요", "yahae": "이를 닦아야 해요"}},
-    {"lesson": 18, "ko": "짧다", "zh": "短", "pos": "형용사", "forms": {"seumnida": "짧습니다", "jiansseum": "짧지 않습니다", "ayo": "짧아요", "an": "안 짧아요", "jiana": "짧지 않아요", "past": "짧았어요", "go": "짧고", "aseo": "짧아서", "jiman": "짧지만", "lgeo": "짧을 거예요", "neunde": "짧은데", "nikka": "짧으니까", "myeon": "짧으면"}},
-    {"lesson": 18, "ko": "넓다", "zh": "寬敞", "pos": "형용사", "forms": {"seumnida": "넓습니다", "jiansseum": "넓지 않습니다", "ayo": "넓어요", "an": "안 넓어요", "jiana": "넓지 않아요", "past": "넓었어요", "go": "넓고", "aseo": "넓어서", "jiman": "넓지만", "lgeo": "넓을 거예요", "neunde": "넓은데", "nikka": "넓으니까", "myeon": "넓으면"}},
-    {"lesson": 18, "ko": "좁다", "zh": "窄、小", "pos": "형용사", "forms": {"seumnida": "좁습니다", "jiansseum": "좁지 않습니다", "ayo": "좁아요", "an": "안 좁아요", "jiana": "좁지 않아요", "past": "좁았어요", "go": "좁고", "aseo": "좁아서", "jiman": "좁지만", "lgeo": "좁을 거예요", "neunde": "좁은데", "nikka": "좁으니까", "myeon": "좁으면"}},
-    {"lesson": 18, "ko": "멀다", "zh": "遠", "pos": "형용사", "forms": {"seumnida": "멉니다", "jiansseum": "멀지 않습니다", "ayo": "멀어요", "an": "안 멀어요", "jiana": "멀지 않아요", "past": "멀었어요", "go": "멀고", "aseo": "멀어서", "jiman": "멀지만", "lgeo": "멀 거예요", "neunde": "먼데", "nikka": "머니까", "myeon": "멀면"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "neunde", "nikka"]},
-    {"lesson": 18, "ko": "길다", "zh": "長", "pos": "형용사", "forms": {"seumnida": "깁니다", "jiansseum": "길지 않습니다", "ayo": "길어요", "an": "안 길어요", "jiana": "길지 않아요", "past": "길었어요", "go": "길고", "aseo": "길어서", "jiman": "길지만", "lgeo": "길 거예요", "neunde": "긴데", "nikka": "기니까", "myeon": "길면"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "neunde", "nikka"]},
-    {"lesson": 18, "ko": "울다", "zh": "哭", "pos": "동사", "forms": {"seumnida": "웁니다", "jiansseum": "울지 않습니다", "ayo": "울어요", "an": "안 울어요", "jiana": "울지 않아요", "past": "울었어요", "go": "울고", "aseo": "울어서", "mot": "못 울어요", "jimot": "울지 못해요", "jiman": "울지만", "want": "울고 싶어요", "gijeon": "울기 전에", "ryeogo": "울려고 해요", "ing": "울고 있어요", "nhue": "운 후에", "seyo": "우세요", "jimaseyo": "울지 마세요", "lsu": "울 수 있어요", "lgeo": "울 거예요", "myeonseo": "울면서", "neunde": "우는데", "nikka": "우니까", "myeon": "울면", "dodwae": "울어도 돼요", "andwae": "울면 안 돼요", "yahae": "울어야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 18, "ko": "설명하다", "zh": "說明", "pos": "동사", "forms": {"seumnida": "설명합니다", "jiansseum": "설명하지 않습니다", "ayo": "설명해요", "an": "설명 안 해요", "jiana": "설명하지 않아요", "past": "설명했어요", "go": "설명하고", "lkkayo": "설명할까요?", "bsida": "설명합시다", "aseo": "설명해서", "mot": "설명 못 해요", "jimot": "설명하지 못해요", "jiman": "설명하지만", "want": "설명하고 싶어요", "gijeon": "설명하기 전에", "ryeogo": "설명하려고 해요", "ing": "설명하고 있어요", "nhue": "설명한 후에", "seyo": "설명하세요", "jimaseyo": "설명하지 마세요", "lsu": "설명할 수 있어요", "lgeo": "설명할 거예요", "reo": "설명하러 가요", "myeonseo": "설명하면서", "neunde": "설명하는데", "nikka": "설명하니까", "juseyo": "설명해 주세요", "myeon": "설명하면", "dodwae": "설명해도 돼요", "andwae": "설명하면 안 돼요", "yahae": "설명해야 해요"}},
-    {"lesson": 18, "ko": "바르다", "zh": "擦（藥）", "pos": "동사", "forms": {"seumnida": "바릅니다", "jiansseum": "바르지 않습니다", "ayo": "발라요", "an": "안 발라요", "jiana": "바르지 않아요", "past": "발랐어요", "go": "바르고", "lkkayo": "바를까요?", "bsida": "바릅시다", "aseo": "발라서", "mot": "못 발라요", "jimot": "바르지 못해요", "jiman": "바르지만", "want": "바르고 싶어요", "gijeon": "바르기 전에", "ryeogo": "바르려고 해요", "ing": "바르고 있어요", "nhue": "바른 후에", "seyo": "바르세요", "jimaseyo": "바르지 마세요", "lsu": "바를 수 있어요", "lgeo": "바를 거예요", "myeonseo": "바르면서", "neunde": "바르는데", "nikka": "바르니까", "juseyo": "발라 주세요", "myeon": "바르면", "dodwae": "발라도 돼요", "andwae": "바르면 안 돼요", "yahae": "발라야 해요"}, "irregular": "르 불규칙", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 18, "ko": "기다리다", "zh": "等", "pos": "동사", "forms": {"seumnida": "기다립니다", "jiansseum": "기다리지 않습니다", "ayo": "기다려요", "an": "안 기다려요", "jiana": "기다리지 않아요", "past": "기다렸어요", "go": "기다리고", "lkkayo": "기다릴까요?", "bsida": "기다립시다", "aseo": "기다려서", "mot": "못 기다려요", "jimot": "기다리지 못해요", "jiman": "기다리지만", "want": "기다리고 싶어요", "gijeon": "기다리기 전에", "ryeogo": "기다리려고 해요", "ing": "기다리고 있어요", "nhue": "기다린 후에", "seyo": "기다리세요", "jimaseyo": "기다리지 마세요", "lsu": "기다릴 수 있어요", "lgeo": "기다릴 거예요", "reo": "기다리러 가요", "myeonseo": "기다리면서", "neunde": "기다리는데", "nikka": "기다리니까", "juseyo": "기다려 주세요", "myeon": "기다리면", "dodwae": "기다려도 돼요", "andwae": "기다리면 안 돼요", "yahae": "기다려야 해요"}},
-    {"lesson": 18, "ko": "만들다", "zh": "做、製作", "pos": "동사", "forms": {"seumnida": "만듭니다", "jiansseum": "만들지 않습니다", "ayo": "만들어요", "an": "안 만들어요", "jiana": "만들지 않아요", "past": "만들었어요", "go": "만들고", "lkkayo": "만들까요?", "bsida": "만듭시다", "aseo": "만들어서", "mot": "못 만들어요", "jimot": "만들지 못해요", "jiman": "만들지만", "want": "만들고 싶어요", "gijeon": "만들기 전에", "ryeogo": "만들려고 해요", "ing": "만들고 있어요", "nhue": "만든 후에", "seyo": "만드세요", "jimaseyo": "만들지 마세요", "lsu": "만들 수 있어요", "lgeo": "만들 거예요", "reo": "만들러 가요", "myeonseo": "만들면서", "neunde": "만드는데", "nikka": "만드니까", "juseyo": "만들어 주세요", "myeon": "만들면", "dodwae": "만들어도 돼요", "andwae": "만들면 안 돼요", "yahae": "만들어야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "bsida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 18, "ko": "설거지하다", "zh": "洗碗", "pos": "동사", "forms": {"seumnida": "설거지합니다", "jiansseum": "설거지하지 않습니다", "ayo": "설거지해요", "an": "설거지 안 해요", "jiana": "설거지하지 않아요", "past": "설거지했어요", "go": "설거지하고", "lkkayo": "설거지할까요?", "bsida": "설거지합시다", "aseo": "설거지해서", "mot": "설거지 못 해요", "jimot": "설거지하지 못해요", "jiman": "설거지하지만", "want": "설거지하고 싶어요", "gijeon": "설거지하기 전에", "ryeogo": "설거지하려고 해요", "ing": "설거지하고 있어요", "nhue": "설거지한 후에", "seyo": "설거지하세요", "jimaseyo": "설거지하지 마세요", "lsu": "설거지할 수 있어요", "lgeo": "설거지할 거예요", "reo": "설거지하러 가요", "myeonseo": "설거지하면서", "neunde": "설거지하는데", "nikka": "설거지하니까", "juseyo": "설거지해 주세요", "myeon": "설거지하면", "dodwae": "설거지해도 돼요", "andwae": "설거지하면 안 돼요", "yahae": "설거지해야 해요"}},
-    {"lesson": 18, "ko": "기차", "zh": "火車", "pos": "명사"},
-    {"lesson": 18, "ko": "지하철역", "zh": "捷運站", "pos": "명사"},
-    {"lesson": 19, "ko": "입다", "zh": "穿（衣服）", "pos": "동사", "forms": {"seumnida": "입습니다", "jiansseum": "입지 않습니다", "ayo": "입어요", "an": "안 입어요", "jiana": "입지 않아요", "past": "입었어요", "go": "입고", "lkkayo": "입을까요?", "bsida": "입읍시다", "aseo": "입어서", "mot": "못 입어요", "jimot": "입지 못해요", "jiman": "입지만", "want": "입고 싶어요", "gijeon": "입기 전에", "ryeogo": "입으려고 해요", "ing": "입고 있어요", "nhue": "입은 후에", "seyo": "입으세요", "jimaseyo": "입지 마세요", "lsu": "입을 수 있어요", "lgeo": "입을 거예요", "myeonseo": "입으면서", "neunde": "입는데", "nikka": "입으니까", "juseyo": "입어 주세요", "myeon": "입으면", "dodwae": "입어도 돼요", "andwae": "입으면 안 돼요", "yahae": "입어야 해요"}},
-    {"lesson": 19, "ko": "열다", "zh": "打開", "pos": "동사", "forms": {"seumnida": "엽니다", "jiansseum": "열지 않습니다", "ayo": "열어요", "an": "안 열어요", "jiana": "열지 않아요", "past": "열었어요", "go": "열고", "lkkayo": "열까요?", "bsida": "엽시다", "aseo": "열어서", "mot": "못 열어요", "jimot": "열지 못해요", "jiman": "열지만", "want": "열고 싶어요", "gijeon": "열기 전에", "ryeogo": "열려고 해요", "ing": "열고 있어요", "nhue": "연 후에", "seyo": "여세요", "jimaseyo": "열지 마세요", "lsu": "열 수 있어요", "lgeo": "열 거예요", "reo": "열러 가요", "myeonseo": "열면서", "neunde": "여는데", "nikka": "여니까", "juseyo": "열어 주세요", "myeon": "열면", "dodwae": "열어도 돼요", "andwae": "열면 안 돼요", "yahae": "열어야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "bsida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 19, "ko": "닫다", "zh": "關", "pos": "동사", "forms": {"seumnida": "닫습니다", "jiansseum": "닫지 않습니다", "ayo": "닫아요", "an": "안 닫아요", "jiana": "닫지 않아요", "past": "닫았어요", "go": "닫고", "lkkayo": "닫을까요?", "bsida": "닫읍시다", "aseo": "닫아서", "mot": "못 닫아요", "jimot": "닫지 못해요", "jiman": "닫지만", "want": "닫고 싶어요", "gijeon": "닫기 전에", "ryeogo": "닫으려고 해요", "ing": "닫고 있어요", "nhue": "닫은 후에", "seyo": "닫으세요", "jimaseyo": "닫지 마세요", "lsu": "닫을 수 있어요", "lgeo": "닫을 거예요", "reo": "닫으러 가요", "myeonseo": "닫으면서", "neunde": "닫는데", "nikka": "닫으니까", "juseyo": "닫아 주세요", "myeon": "닫으면", "dodwae": "닫아도 돼요", "andwae": "닫으면 안 돼요", "yahae": "닫아야 해요"}},
-    {"lesson": 19, "ko": "빌리다", "zh": "借", "pos": "동사", "forms": {"seumnida": "빌립니다", "jiansseum": "빌리지 않습니다", "ayo": "빌려요", "an": "안 빌려요", "jiana": "빌리지 않아요", "past": "빌렸어요", "go": "빌리고", "lkkayo": "빌릴까요?", "bsida": "빌립시다", "aseo": "빌려서", "mot": "못 빌려요", "jimot": "빌리지 못해요", "jiman": "빌리지만", "want": "빌리고 싶어요", "gijeon": "빌리기 전에", "ryeogo": "빌리려고 해요", "ing": "빌리고 있어요", "nhue": "빌린 후에", "seyo": "빌리세요", "jimaseyo": "빌리지 마세요", "lsu": "빌릴 수 있어요", "lgeo": "빌릴 거예요", "reo": "빌리러 가요", "myeonseo": "빌리면서", "neunde": "빌리는데", "nikka": "빌리니까", "juseyo": "빌려 주세요", "myeon": "빌리면", "dodwae": "빌려도 돼요", "andwae": "빌리면 안 돼요", "yahae": "빌려야 해요"}},
-    {"lesson": 19, "ko": "대답하다", "zh": "回答", "pos": "동사", "forms": {"seumnida": "대답합니다", "jiansseum": "대답하지 않습니다", "ayo": "대답해요", "an": "대답 안 해요", "jiana": "대답하지 않아요", "past": "대답했어요", "go": "대답하고", "lkkayo": "대답할까요?", "bsida": "대답합시다", "aseo": "대답해서", "mot": "대답 못 해요", "jimot": "대답하지 못해요", "jiman": "대답하지만", "want": "대답하고 싶어요", "gijeon": "대답하기 전에", "ryeogo": "대답하려고 해요", "ing": "대답하고 있어요", "nhue": "대답한 후에", "seyo": "대답하세요", "jimaseyo": "대답하지 마세요", "lsu": "대답할 수 있어요", "lgeo": "대답할 거예요", "reo": "대답하러 가요", "myeonseo": "대답하면서", "neunde": "대답하는데", "nikka": "대답하니까", "juseyo": "대답해 주세요", "myeon": "대답하면", "dodwae": "대답해도 돼요", "andwae": "대답하면 안 돼요", "yahae": "대답해야 해요"}},
-    {"lesson": 19, "ko": "외우다", "zh": "背", "pos": "동사", "forms": {"seumnida": "외웁니다", "jiansseum": "외우지 않습니다", "ayo": "외워요", "an": "안 외워요", "jiana": "외우지 않아요", "past": "외웠어요", "go": "외우고", "lkkayo": "외울까요?", "bsida": "외웁시다", "aseo": "외워서", "mot": "못 외워요", "jimot": "외우지 못해요", "jiman": "외우지만", "want": "외우고 싶어요", "gijeon": "외우기 전에", "ryeogo": "외우려고 해요", "ing": "외우고 있어요", "nhue": "외운 후에", "seyo": "외우세요", "jimaseyo": "외우지 마세요", "lsu": "외울 수 있어요", "lgeo": "외울 거예요", "reo": "외우러 가요", "myeonseo": "외우면서", "neunde": "외우는데", "nikka": "외우니까", "juseyo": "외워 주세요", "myeon": "외우면", "dodwae": "외워도 돼요", "andwae": "외우면 안 돼요", "yahae": "외워야 해요"}},
-    {"lesson": 19, "ko": "뛰다", "zh": "跑", "pos": "동사", "forms": {"seumnida": "뜁니다", "jiansseum": "뛰지 않습니다", "ayo": "뛰어요", "an": "안 뛰어요", "jiana": "뛰지 않아요", "past": "뛰었어요", "go": "뛰고", "lkkayo": "뛸까요?", "bsida": "뜁시다", "aseo": "뛰어서", "mot": "못 뛰어요", "jimot": "뛰지 못해요", "jiman": "뛰지만", "want": "뛰고 싶어요", "gijeon": "뛰기 전에", "ryeogo": "뛰려고 해요", "ing": "뛰고 있어요", "nhue": "뛴 후에", "seyo": "뛰세요", "jimaseyo": "뛰지 마세요", "lsu": "뛸 수 있어요", "lgeo": "뛸 거예요", "reo": "뛰러 가요", "myeonseo": "뛰면서", "neunde": "뛰는데", "nikka": "뛰니까", "juseyo": "뛰어 주세요", "myeon": "뛰면", "dodwae": "뛰어도 돼요", "andwae": "뛰면 안 돼요", "yahae": "뛰어야 해요"}},
-    {"lesson": 19, "ko": "만지다", "zh": "摸", "pos": "동사", "forms": {"seumnida": "만집니다", "jiansseum": "만지지 않습니다", "ayo": "만져요", "an": "안 만져요", "jiana": "만지지 않아요", "past": "만졌어요", "go": "만지고", "lkkayo": "만질까요?", "bsida": "만집시다", "aseo": "만져서", "mot": "못 만져요", "jimot": "만지지 못해요", "jiman": "만지지만", "want": "만지고 싶어요", "gijeon": "만지기 전에", "ryeogo": "만지려고 해요", "ing": "만지고 있어요", "nhue": "만진 후에", "seyo": "만지세요", "jimaseyo": "만지지 마세요", "lsu": "만질 수 있어요", "lgeo": "만질 거예요", "myeonseo": "만지면서", "neunde": "만지는데", "nikka": "만지니까", "juseyo": "만져 주세요", "myeon": "만지면", "dodwae": "만져도 돼요", "andwae": "만지면 안 돼요", "yahae": "만져야 해요"}},
-    {"lesson": 19, "ko": "걱정하다", "zh": "擔心", "pos": "동사", "forms": {"seumnida": "걱정합니다", "jiansseum": "걱정하지 않습니다", "ayo": "걱정해요", "an": "걱정 안 해요", "jiana": "걱정하지 않아요", "past": "걱정했어요", "go": "걱정하고", "lkkayo": "걱정할까요?", "bsida": "걱정합시다", "aseo": "걱정해서", "mot": "걱정 못 해요", "jimot": "걱정하지 못해요", "jiman": "걱정하지만", "want": "걱정하고 싶어요", "gijeon": "걱정하기 전에", "ryeogo": "걱정하려고 해요", "ing": "걱정하고 있어요", "nhue": "걱정한 후에", "seyo": "걱정하세요", "jimaseyo": "걱정하지 마세요", "lsu": "걱정할 수 있어요", "lgeo": "걱정할 거예요", "myeonseo": "걱정하면서", "neunde": "걱정하는데", "nikka": "걱정하니까", "myeon": "걱정하면", "dodwae": "걱정해도 돼요", "andwae": "걱정하면 안 돼요", "yahae": "걱정해야 해요"}},
-    {"lesson": 19, "ko": "버리다", "zh": "丟", "pos": "동사", "forms": {"seumnida": "버립니다", "jiansseum": "버리지 않습니다", "ayo": "버려요", "an": "안 버려요", "jiana": "버리지 않아요", "past": "버렸어요", "go": "버리고", "lkkayo": "버릴까요?", "bsida": "버립시다", "aseo": "버려서", "mot": "못 버려요", "jimot": "버리지 못해요", "jiman": "버리지만", "want": "버리고 싶어요", "gijeon": "버리기 전에", "ryeogo": "버리려고 해요", "ing": "버리고 있어요", "nhue": "버린 후에", "seyo": "버리세요", "jimaseyo": "버리지 마세요", "lsu": "버릴 수 있어요", "lgeo": "버릴 거예요", "reo": "버리러 가요", "myeonseo": "버리면서", "neunde": "버리는데", "nikka": "버리니까", "juseyo": "버려 주세요", "myeon": "버리면", "dodwae": "버려도 돼요", "andwae": "버리면 안 돼요", "yahae": "버려야 해요"}},
-    {"lesson": 19, "ko": "피우다", "zh": "抽（菸）", "pos": "동사", "forms": {"seumnida": "피웁니다", "jiansseum": "피우지 않습니다", "ayo": "피워요", "an": "안 피워요", "jiana": "피우지 않아요", "past": "피웠어요", "go": "피우고", "lkkayo": "피울까요?", "bsida": "피웁시다", "aseo": "피워서", "mot": "못 피워요", "jimot": "피우지 못해요", "jiman": "피우지만", "want": "피우고 싶어요", "gijeon": "피우기 전에", "ryeogo": "피우려고 해요", "ing": "피우고 있어요", "nhue": "피운 후에", "seyo": "피우세요", "jimaseyo": "피우지 마세요", "lsu": "피울 수 있어요", "lgeo": "피울 거예요", "reo": "피우러 가요", "myeonseo": "피우면서", "neunde": "피우는데", "nikka": "피우니까", "juseyo": "피워 주세요", "myeon": "피우면", "dodwae": "피워도 돼요", "andwae": "피우면 안 돼요", "yahae": "피워야 해요"}},
-    {"lesson": 19, "ko": "약", "zh": "藥", "pos": "명사"},
-    {"lesson": 19, "ko": "약국", "zh": "藥局", "pos": "명사"},
-    {"lesson": 19, "ko": "머리", "zh": "頭", "pos": "명사"},
-    {"lesson": 19, "ko": "배", "zh": "肚子", "pos": "명사"},
-    {"lesson": 19, "ko": "다리", "zh": "腿", "pos": "명사"},
-    {"lesson": 20, "ko": "노래하다", "zh": "唱歌", "pos": "동사", "forms": {"seumnida": "노래합니다", "jiansseum": "노래하지 않습니다", "ayo": "노래해요", "an": "노래 안 해요", "jiana": "노래하지 않아요", "past": "노래했어요", "go": "노래하고", "lkkayo": "노래할까요?", "bsida": "노래합시다", "aseo": "노래해서", "mot": "노래 못 해요", "jimot": "노래하지 못해요", "jiman": "노래하지만", "want": "노래하고 싶어요", "gijeon": "노래하기 전에", "ryeogo": "노래하려고 해요", "ing": "노래하고 있어요", "nhue": "노래한 후에", "seyo": "노래하세요", "jimaseyo": "노래하지 마세요", "lsu": "노래할 수 있어요", "lgeo": "노래할 거예요", "reo": "노래하러 가요", "myeonseo": "노래하면서", "neunde": "노래하는데", "nikka": "노래하니까", "juseyo": "노래해 주세요", "myeon": "노래하면", "dodwae": "노래해도 돼요", "andwae": "노래하면 안 돼요", "yahae": "노래해야 해요"}},
-    {"lesson": 20, "ko": "통화하다", "zh": "講電話", "pos": "동사", "forms": {"seumnida": "통화합니다", "jiansseum": "통화하지 않습니다", "ayo": "통화해요", "an": "통화 안 해요", "jiana": "통화하지 않아요", "past": "통화했어요", "go": "통화하고", "lkkayo": "통화할까요?", "bsida": "통화합시다", "aseo": "통화해서", "mot": "통화 못 해요", "jimot": "통화하지 못해요", "jiman": "통화하지만", "want": "통화하고 싶어요", "gijeon": "통화하기 전에", "ryeogo": "통화하려고 해요", "ing": "통화하고 있어요", "nhue": "통화한 후에", "seyo": "통화하세요", "jimaseyo": "통화하지 마세요", "lsu": "통화할 수 있어요", "lgeo": "통화할 거예요", "reo": "통화하러 가요", "myeonseo": "통화하면서", "neunde": "통화하는데", "nikka": "통화하니까", "juseyo": "통화해 주세요", "myeon": "통화하면", "dodwae": "통화해도 돼요", "andwae": "통화하면 안 돼요", "yahae": "통화해야 해요"}},
-    {"lesson": 20, "ko": "들어가다", "zh": "進去", "pos": "동사", "forms": {"seumnida": "들어갑니다", "jiansseum": "들어가지 않습니다", "ayo": "들어가요", "an": "안 들어가요", "jiana": "들어가지 않아요", "past": "들어갔어요", "go": "들어가고", "lkkayo": "들어갈까요?", "bsida": "들어갑시다", "aseo": "들어가서", "mot": "못 들어가요", "jimot": "들어가지 못해요", "jiman": "들어가지만", "want": "들어가고 싶어요", "gijeon": "들어가기 전에", "ryeogo": "들어가려고 해요", "ing": "들어가고 있어요", "nhue": "들어간 후에", "seyo": "들어가세요", "jimaseyo": "들어가지 마세요", "lsu": "들어갈 수 있어요", "lgeo": "들어갈 거예요", "myeonseo": "들어가면서", "neunde": "들어가는데", "nikka": "들어가니까", "juseyo": "들어가 주세요", "myeon": "들어가면", "dodwae": "들어가도 돼요", "andwae": "들어가면 안 돼요", "yahae": "들어가야 해요"}},
-    {"lesson": 20, "ko": "싫어하다", "zh": "討厭", "pos": "동사", "forms": {"seumnida": "싫어합니다", "jiansseum": "싫어하지 않습니다", "ayo": "싫어해요", "an": "안 싫어해요", "jiana": "싫어하지 않아요", "past": "싫어했어요", "go": "싫어하고", "aseo": "싫어해서", "jiman": "싫어하지만", "want": "싫어하고 싶어요", "gijeon": "싫어하기 전에", "ryeogo": "싫어하려고 해요", "ing": "싫어하고 있어요", "nhue": "싫어한 후에", "jimaseyo": "싫어하지 마세요", "lsu": "싫어할 수 있어요", "lgeo": "싫어할 거예요", "neunde": "싫어하는데", "nikka": "싫어하니까", "myeon": "싫어하면", "dodwae": "싫어해도 돼요", "andwae": "싫어하면 안 돼요", "yahae": "싫어해야 해요"}},
-    {"lesson": 20, "ko": "나가다", "zh": "出去", "pos": "동사", "forms": {"seumnida": "나갑니다", "jiansseum": "나가지 않습니다", "ayo": "나가요", "an": "안 나가요", "jiana": "나가지 않아요", "past": "나갔어요", "go": "나가고", "lkkayo": "나갈까요?", "bsida": "나갑시다", "aseo": "나가서", "mot": "못 나가요", "jimot": "나가지 못해요", "jiman": "나가지만", "want": "나가고 싶어요", "gijeon": "나가기 전에", "ryeogo": "나가려고 해요", "ing": "나가고 있어요", "nhue": "나간 후에", "seyo": "나가세요", "jimaseyo": "나가지 마세요", "lsu": "나갈 수 있어요", "lgeo": "나갈 거예요", "myeonseo": "나가면서", "neunde": "나가는데", "nikka": "나가니까", "juseyo": "나가 주세요", "myeon": "나가면", "dodwae": "나가도 돼요", "andwae": "나가면 안 돼요", "yahae": "나가야 해요"}},
-    {"lesson": 20, "ko": "따뜻하다", "zh": "溫暖", "pos": "형용사", "forms": {"seumnida": "따뜻합니다", "jiansseum": "따뜻하지 않습니다", "ayo": "따뜻해요", "an": "안 따뜻해요", "jiana": "따뜻하지 않아요", "past": "따뜻했어요", "go": "따뜻하고", "aseo": "따뜻해서", "jiman": "따뜻하지만", "lgeo": "따뜻할 거예요", "neunde": "따뜻한데", "nikka": "따뜻하니까", "myeon": "따뜻하면"}},
-    {"lesson": 20, "ko": "한글", "zh": "韓文字", "pos": "명사"},
-    {"lesson": 20, "ko": "술", "zh": "酒", "pos": "명사"},
-    {"lesson": 20, "ko": "표", "zh": "票", "pos": "명사"},
-    {"lesson": 20, "ko": "샐러드", "zh": "沙拉", "pos": "명사"},
-    {"lesson": 20, "ko": "헬스장", "zh": "健身房", "pos": "명사"},
-    {"lesson": 20, "ko": "다이어트", "zh": "減肥", "pos": "명사"},
-    {"lesson": 21, "ko": "다니다", "zh": "上（學）、往返", "pos": "동사", "forms": {"seumnida": "다닙니다", "jiansseum": "다니지 않습니다", "ayo": "다녀요", "an": "안 다녀요", "jiana": "다니지 않아요", "past": "다녔어요", "go": "다니고", "lkkayo": "다닐까요?", "bsida": "다닙시다", "aseo": "다녀서", "mot": "못 다녀요", "jimot": "다니지 못해요", "jiman": "다니지만", "want": "다니고 싶어요", "gijeon": "다니기 전에", "ryeogo": "다니려고 해요", "ing": "다니고 있어요", "nhue": "다닌 후에", "seyo": "다니세요", "jimaseyo": "다니지 마세요", "lsu": "다닐 수 있어요", "lgeo": "다닐 거예요", "myeonseo": "다니면서", "neunde": "다니는데", "nikka": "다니니까", "juseyo": "다녀 주세요", "myeon": "다니면", "dodwae": "다녀도 돼요", "andwae": "다니면 안 돼요", "yahae": "다녀야 해요"}},
-    {"lesson": 21, "ko": "늘다", "zh": "進步、增加", "pos": "동사", "forms": {"seumnida": "늡니다", "jiansseum": "늘지 않습니다", "ayo": "늘어요", "an": "안 늘어요", "jiana": "늘지 않아요", "past": "늘었어요", "go": "늘고", "aseo": "늘어서", "jiman": "늘지만", "gijeon": "늘기 전에", "ing": "늘고 있어요", "nhue": "는 후에", "lgeo": "늘 거예요", "neunde": "느는데", "nikka": "느니까", "myeon": "늘면"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "nhue", "neunde", "nikka"]},
-    {"lesson": 21, "ko": "부르다", "zh": "唱（歌）", "pos": "동사", "forms": {"seumnida": "부릅니다", "jiansseum": "부르지 않습니다", "ayo": "불러요", "an": "안 불러요", "jiana": "부르지 않아요", "past": "불렀어요", "go": "부르고", "lkkayo": "부를까요?", "bsida": "부릅시다", "aseo": "불러서", "mot": "못 불러요", "jimot": "부르지 못해요", "jiman": "부르지만", "want": "부르고 싶어요", "gijeon": "부르기 전에", "ryeogo": "부르려고 해요", "ing": "부르고 있어요", "nhue": "부른 후에", "seyo": "부르세요", "jimaseyo": "부르지 마세요", "lsu": "부를 수 있어요", "lgeo": "부를 거예요", "reo": "부르러 가요", "myeonseo": "부르면서", "neunde": "부르는데", "nikka": "부르니까", "juseyo": "불러 주세요", "myeon": "부르면", "dodwae": "불러도 돼요", "andwae": "부르면 안 돼요", "yahae": "불러야 해요"}, "irregular": "르 불규칙", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 21, "ko": "핸드폰을 보다", "zh": "看手機", "pos": "동사", "forms": {"seumnida": "핸드폰을 봅니다", "jiansseum": "핸드폰을 보지 않습니다", "ayo": "핸드폰을 봐요", "an": "핸드폰을 안 봐요", "jiana": "핸드폰을 보지 않아요", "past": "핸드폰을 봤어요", "go": "핸드폰을 보고", "lkkayo": "핸드폰을 볼까요?", "bsida": "핸드폰을 봅시다", "aseo": "핸드폰을 봐서", "mot": "핸드폰을 못 봐요", "jimot": "핸드폰을 보지 못해요", "jiman": "핸드폰을 보지만", "want": "핸드폰을 보고 싶어요", "gijeon": "핸드폰을 보기 전에", "ryeogo": "핸드폰을 보려고 해요", "ing": "핸드폰을 보고 있어요", "nhue": "핸드폰을 본 후에", "seyo": "핸드폰을 보세요", "jimaseyo": "핸드폰을 보지 마세요", "lsu": "핸드폰을 볼 수 있어요", "lgeo": "핸드폰을 볼 거예요", "reo": "핸드폰을 보러 가요", "myeonseo": "핸드폰을 보면서", "neunde": "핸드폰을 보는데", "nikka": "핸드폰을 보니까", "juseyo": "핸드폰을 봐 주세요", "myeon": "핸드폰을 보면", "dodwae": "핸드폰을 봐도 돼요", "andwae": "핸드폰을 보면 안 돼요", "yahae": "핸드폰을 봐야 해요"}},
-    {"lesson": 21, "ko": "백화점", "zh": "百貨公司", "pos": "명사"},
-    {"lesson": 21, "ko": "마트", "zh": "超市", "pos": "명사"},
-    {"lesson": 21, "ko": "미용실", "zh": "美髮店", "pos": "명사"},
-    {"lesson": 21, "ko": "학원", "zh": "補習班", "pos": "명사"},
-    {"lesson": 21, "ko": "부모님", "zh": "父母", "pos": "명사"},
-    {"lesson": 21, "ko": "빵집", "zh": "麵包店", "pos": "명사"},
-    {"lesson": 21, "ko": "유명하다", "zh": "有名", "pos": "형용사", "forms": {"seumnida": "유명합니다", "jiansseum": "유명하지 않습니다", "ayo": "유명해요", "an": "안 유명해요", "jiana": "유명하지 않아요", "past": "유명했어요", "go": "유명하고", "aseo": "유명해서", "jiman": "유명하지만", "lgeo": "유명할 거예요", "neunde": "유명한데", "nikka": "유명하니까", "myeon": "유명하면"}},
-    {"lesson": 21, "ko": "차", "zh": "茶", "pos": "명사"},
-    {"lesson": 22, "ko": "불편하다", "zh": "不方便", "pos": "형용사", "forms": {"seumnida": "불편합니다", "jiansseum": "불편하지 않습니다", "ayo": "불편해요", "an": "안 불편해요", "jiana": "불편하지 않아요", "past": "불편했어요", "go": "불편하고", "aseo": "불편해서", "jiman": "불편하지만", "lgeo": "불편할 거예요", "neunde": "불편한데", "nikka": "불편하니까", "myeon": "불편하면"}},
-    {"lesson": 22, "ko": "무겁다", "zh": "重", "pos": "형용사", "forms": {"seumnida": "무겁습니다", "jiansseum": "무겁지 않습니다", "ayo": "무거워요", "an": "안 무거워요", "jiana": "무겁지 않아요", "past": "무거웠어요", "go": "무겁고", "aseo": "무거워서", "jiman": "무겁지만", "lgeo": "무거울 거예요", "neunde": "무거운데", "nikka": "무거우니까", "myeon": "무거우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 22, "ko": "평범하다", "zh": "普通", "pos": "형용사", "forms": {"seumnida": "평범합니다", "jiansseum": "평범하지 않습니다", "ayo": "평범해요", "an": "안 평범해요", "jiana": "평범하지 않아요", "past": "평범했어요", "go": "평범하고", "aseo": "평범해서", "jiman": "평범하지만", "lgeo": "평범할 거예요", "neunde": "평범한데", "nikka": "평범하니까", "myeon": "평범하면"}},
-    {"lesson": 22, "ko": "놀라다", "zh": "嚇一跳、驚訝", "pos": "동사", "forms": {"seumnida": "놀랍니다", "jiansseum": "놀라지 않습니다", "ayo": "놀라요", "an": "안 놀라요", "jiana": "놀라지 않아요", "past": "놀랐어요", "go": "놀라고", "aseo": "놀라서", "jiman": "놀라지만", "gijeon": "놀라기 전에", "ing": "놀라고 있어요", "nhue": "놀란 후에", "lgeo": "놀랄 거예요", "neunde": "놀라는데", "nikka": "놀라니까", "myeon": "놀라면"}},
-    {"lesson": 22, "ko": "벌다", "zh": "賺（錢）", "pos": "동사", "forms": {"seumnida": "법니다", "jiansseum": "벌지 않습니다", "ayo": "벌어요", "an": "안 벌어요", "jiana": "벌지 않아요", "past": "벌었어요", "go": "벌고", "lkkayo": "벌까요?", "bsida": "법시다", "aseo": "벌어서", "mot": "못 벌어요", "jimot": "벌지 못해요", "jiman": "벌지만", "want": "벌고 싶어요", "gijeon": "벌기 전에", "ryeogo": "벌려고 해요", "ing": "벌고 있어요", "nhue": "번 후에", "seyo": "버세요", "jimaseyo": "벌지 마세요", "lsu": "벌 수 있어요", "lgeo": "벌 거예요", "reo": "벌러 가요", "myeonseo": "벌면서", "neunde": "버는데", "nikka": "버니까", "juseyo": "벌어 주세요", "myeon": "벌면", "dodwae": "벌어도 돼요", "andwae": "벌면 안 돼요", "yahae": "벌어야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "bsida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 22, "ko": "계산하다", "zh": "結帳", "pos": "동사", "forms": {"seumnida": "계산합니다", "jiansseum": "계산하지 않습니다", "ayo": "계산해요", "an": "계산 안 해요", "jiana": "계산하지 않아요", "past": "계산했어요", "go": "계산하고", "lkkayo": "계산할까요?", "bsida": "계산합시다", "aseo": "계산해서", "mot": "계산 못 해요", "jimot": "계산하지 못해요", "jiman": "계산하지만", "want": "계산하고 싶어요", "gijeon": "계산하기 전에", "ryeogo": "계산하려고 해요", "ing": "계산하고 있어요", "nhue": "계산한 후에", "seyo": "계산하세요", "jimaseyo": "계산하지 마세요", "lsu": "계산할 수 있어요", "lgeo": "계산할 거예요", "reo": "계산하러 가요", "myeonseo": "계산하면서", "neunde": "계산하는데", "nikka": "계산하니까", "juseyo": "계산해 주세요", "myeon": "계산하면", "dodwae": "계산해도 돼요", "andwae": "계산하면 안 돼요", "yahae": "계산해야 해요"}},
-    {"lesson": 22, "ko": "찾아보다", "zh": "查查看", "pos": "동사", "forms": {"seumnida": "찾아봅니다", "jiansseum": "찾아보지 않습니다", "ayo": "찾아봐요", "an": "안 찾아봐요", "jiana": "찾아보지 않아요", "past": "찾아봤어요", "go": "찾아보고", "lkkayo": "찾아볼까요?", "bsida": "찾아봅시다", "aseo": "찾아봐서", "mot": "못 찾아봐요", "jimot": "찾아보지 못해요", "jiman": "찾아보지만", "want": "찾아보고 싶어요", "gijeon": "찾아보기 전에", "ryeogo": "찾아보려고 해요", "ing": "찾아보고 있어요", "nhue": "찾아본 후에", "seyo": "찾아보세요", "jimaseyo": "찾아보지 마세요", "lsu": "찾아볼 수 있어요", "lgeo": "찾아볼 거예요", "reo": "찾아보러 가요", "myeonseo": "찾아보면서", "neunde": "찾아보는데", "nikka": "찾아보니까", "juseyo": "찾아봐 주세요", "myeon": "찾아보면", "dodwae": "찾아봐도 돼요", "andwae": "찾아보면 안 돼요", "yahae": "찾아봐야 해요"}},
-    {"lesson": 22, "ko": "보이다", "zh": "看得見", "pos": "동사", "forms": {"seumnida": "보입니다", "jiansseum": "보이지 않습니다", "ayo": "보여요", "an": "안 보여요", "jiana": "보이지 않아요", "past": "보였어요", "go": "보이고", "aseo": "보여서", "jiman": "보이지만", "gijeon": "보이기 전에", "ing": "보이고 있어요", "nhue": "보인 후에", "lgeo": "보일 거예요", "neunde": "보이는데", "nikka": "보이니까", "myeon": "보이면"}},
-    {"lesson": 22, "ko": "교통", "zh": "交通", "pos": "명사"},
-    {"lesson": 22, "ko": "분위기", "zh": "氣氛", "pos": "명사"},
-    {"lesson": 22, "ko": "외국인", "zh": "外國人", "pos": "명사"},
-    {"lesson": 22, "ko": "발음", "zh": "發音", "pos": "명사"},
-    {"lesson": 22, "ko": "현금", "zh": "現金", "pos": "명사"},
-    {"lesson": 23, "ko": "살다", "zh": "住、生活", "pos": "동사", "forms": {"seumnida": "삽니다", "jiansseum": "살지 않습니다", "ayo": "살아요", "an": "안 살아요", "jiana": "살지 않아요", "past": "살았어요", "go": "살고", "lkkayo": "살까요?", "bsida": "삽시다", "aseo": "살아서", "mot": "못 살아요", "jimot": "살지 못해요", "jiman": "살지만", "want": "살고 싶어요", "gijeon": "살기 전에", "ryeogo": "살려고 해요", "ing": "살고 있어요", "nhue": "산 후에", "seyo": "사세요", "jimaseyo": "살지 마세요", "lsu": "살 수 있어요", "lgeo": "살 거예요", "myeonseo": "살면서", "neunde": "사는데", "nikka": "사니까", "myeon": "살면", "dodwae": "살아도 돼요", "andwae": "살면 안 돼요", "yahae": "살아야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "bsida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 23, "ko": "걸리다", "zh": "花（時間）", "pos": "동사", "forms": {"seumnida": "걸립니다", "jiansseum": "걸리지 않습니다", "ayo": "걸려요", "an": "안 걸려요", "jiana": "걸리지 않아요", "past": "걸렸어요", "go": "걸리고", "aseo": "걸려서", "jiman": "걸리지만", "gijeon": "걸리기 전에", "ing": "걸리고 있어요", "nhue": "걸린 후에", "lgeo": "걸릴 거예요", "neunde": "걸리는데", "nikka": "걸리니까", "myeon": "걸리면"}},
-    {"lesson": 23, "ko": "챙기다", "zh": "帶上、準備好", "pos": "동사", "forms": {"seumnida": "챙깁니다", "jiansseum": "챙기지 않습니다", "ayo": "챙겨요", "an": "안 챙겨요", "jiana": "챙기지 않아요", "past": "챙겼어요", "go": "챙기고", "lkkayo": "챙길까요?", "bsida": "챙깁시다", "aseo": "챙겨서", "mot": "못 챙겨요", "jimot": "챙기지 못해요", "jiman": "챙기지만", "want": "챙기고 싶어요", "gijeon": "챙기기 전에", "ryeogo": "챙기려고 해요", "ing": "챙기고 있어요", "nhue": "챙긴 후에", "seyo": "챙기세요", "jimaseyo": "챙기지 마세요", "lsu": "챙길 수 있어요", "lgeo": "챙길 거예요", "reo": "챙기러 가요", "myeonseo": "챙기면서", "neunde": "챙기는데", "nikka": "챙기니까", "juseyo": "챙겨 주세요", "myeon": "챙기면", "dodwae": "챙겨도 돼요", "andwae": "챙기면 안 돼요", "yahae": "챙겨야 해요"}},
-    {"lesson": 23, "ko": "막히다", "zh": "塞（車）", "pos": "동사", "forms": {"seumnida": "막힙니다", "jiansseum": "막히지 않습니다", "ayo": "막혀요", "an": "안 막혀요", "jiana": "막히지 않아요", "past": "막혔어요", "go": "막히고", "aseo": "막혀서", "jiman": "막히지만", "gijeon": "막히기 전에", "ing": "막히고 있어요", "nhue": "막힌 후에", "lgeo": "막힐 거예요", "neunde": "막히는데", "nikka": "막히니까", "myeon": "막히면"}},
-    {"lesson": 23, "ko": "그치다", "zh": "（雨）停", "pos": "동사", "forms": {"seumnida": "그칩니다", "jiansseum": "그치지 않습니다", "ayo": "그쳐요", "an": "안 그쳐요", "jiana": "그치지 않아요", "past": "그쳤어요", "go": "그치고", "aseo": "그쳐서", "jiman": "그치지만", "gijeon": "그치기 전에", "ing": "그치고 있어요", "nhue": "그친 후에", "lgeo": "그칠 거예요", "neunde": "그치는데", "nikka": "그치니까", "myeon": "그치면"}},
-    {"lesson": 23, "ko": "가깝다", "zh": "近", "pos": "형용사", "forms": {"seumnida": "가깝습니다", "jiansseum": "가깝지 않습니다", "ayo": "가까워요", "an": "안 가까워요", "jiana": "가깝지 않아요", "past": "가까웠어요", "go": "가깝고", "aseo": "가까워서", "jiman": "가깝지만", "lgeo": "가까울 거예요", "neunde": "가까운데", "nikka": "가까우니까", "myeon": "가까우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-    {"lesson": 23, "ko": "도착하다", "zh": "到達", "pos": "동사", "forms": {"seumnida": "도착합니다", "jiansseum": "도착하지 않습니다", "ayo": "도착해요", "an": "도착 안 해요", "jiana": "도착하지 않아요", "past": "도착했어요", "go": "도착하고", "lkkayo": "도착할까요?", "bsida": "도착합시다", "aseo": "도착해서", "mot": "도착 못 해요", "jimot": "도착하지 못해요", "jiman": "도착하지만", "want": "도착하고 싶어요", "gijeon": "도착하기 전에", "ryeogo": "도착하려고 해요", "ing": "도착하고 있어요", "nhue": "도착한 후에", "seyo": "도착하세요", "jimaseyo": "도착하지 마세요", "lsu": "도착할 수 있어요", "lgeo": "도착할 거예요", "myeonseo": "도착하면서", "neunde": "도착하는데", "nikka": "도착하니까", "juseyo": "도착해 주세요", "myeon": "도착하면", "dodwae": "도착해도 돼요", "andwae": "도착하면 안 돼요", "yahae": "도착해야 해요"}},
-    {"lesson": 23, "ko": "알리다", "zh": "告訴、通知", "pos": "동사", "forms": {"seumnida": "알립니다", "jiansseum": "알리지 않습니다", "ayo": "알려요", "an": "안 알려요", "jiana": "알리지 않아요", "past": "알렸어요", "go": "알리고", "lkkayo": "알릴까요?", "bsida": "알립시다", "aseo": "알려서", "mot": "못 알려요", "jimot": "알리지 못해요", "jiman": "알리지만", "want": "알리고 싶어요", "gijeon": "알리기 전에", "ryeogo": "알리려고 해요", "ing": "알리고 있어요", "nhue": "알린 후에", "seyo": "알리세요", "jimaseyo": "알리지 마세요", "lsu": "알릴 수 있어요", "lgeo": "알릴 거예요", "reo": "알리러 가요", "myeonseo": "알리면서", "neunde": "알리는데", "nikka": "알리니까", "juseyo": "알려 주세요", "myeon": "알리면", "dodwae": "알려도 돼요", "andwae": "알리면 안 돼요", "yahae": "알려야 해요"}},
-    {"lesson": 23, "ko": "잊다", "zh": "忘記", "pos": "동사", "forms": {"seumnida": "잊습니다", "jiansseum": "잊지 않습니다", "ayo": "잊어요", "an": "안 잊어요", "jiana": "잊지 않아요", "past": "잊었어요", "go": "잊고", "lkkayo": "잊을까요?", "bsida": "잊읍시다", "aseo": "잊어서", "mot": "못 잊어요", "jimot": "잊지 못해요", "jiman": "잊지만", "want": "잊고 싶어요", "gijeon": "잊기 전에", "ryeogo": "잊으려고 해요", "ing": "잊고 있어요", "nhue": "잊은 후에", "seyo": "잊으세요", "jimaseyo": "잊지 마세요", "lsu": "잊을 수 있어요", "lgeo": "잊을 거예요", "reo": "잊으러 가요", "myeonseo": "잊으면서", "neunde": "잊는데", "nikka": "잊으니까", "juseyo": "잊어 주세요", "myeon": "잊으면", "dodwae": "잊어도 돼요", "andwae": "잊으면 안 돼요", "yahae": "잊어야 해요"}},
-    {"lesson": 23, "ko": "끄다", "zh": "關掉（電器）", "pos": "동사", "forms": {"seumnida": "끕니다", "jiansseum": "끄지 않습니다", "ayo": "꺼요", "an": "안 꺼요", "jiana": "끄지 않아요", "past": "껐어요", "go": "끄고", "lkkayo": "끌까요?", "bsida": "끕시다", "aseo": "꺼서", "mot": "못 꺼요", "jimot": "끄지 못해요", "jiman": "끄지만", "want": "끄고 싶어요", "gijeon": "끄기 전에", "ryeogo": "끄려고 해요", "ing": "끄고 있어요", "nhue": "끈 후에", "seyo": "끄세요", "jimaseyo": "끄지 마세요", "lsu": "끌 수 있어요", "lgeo": "끌 거예요", "reo": "끄러 가요", "myeonseo": "끄면서", "neunde": "끄는데", "nikka": "끄니까", "juseyo": "꺼 주세요", "myeon": "끄면", "dodwae": "꺼도 돼요", "andwae": "끄면 안 돼요", "yahae": "꺼야 해요"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-    {"lesson": 23, "ko": "넣다", "zh": "放進去", "pos": "동사", "forms": {"seumnida": "넣습니다", "jiansseum": "넣지 않습니다", "ayo": "넣어요", "an": "안 넣어요", "jiana": "넣지 않아요", "past": "넣었어요", "go": "넣고", "lkkayo": "넣을까요?", "bsida": "넣읍시다", "aseo": "넣어서", "mot": "못 넣어요", "jimot": "넣지 못해요", "jiman": "넣지만", "want": "넣고 싶어요", "gijeon": "넣기 전에", "ryeogo": "넣으려고 해요", "ing": "넣고 있어요", "nhue": "넣은 후에", "seyo": "넣으세요", "jimaseyo": "넣지 마세요", "lsu": "넣을 수 있어요", "lgeo": "넣을 거예요", "reo": "넣으러 가요", "myeonseo": "넣으면서", "neunde": "넣는데", "nikka": "넣으니까", "juseyo": "넣어 주세요", "myeon": "넣으면", "dodwae": "넣어도 돼요", "andwae": "넣으면 안 돼요", "yahae": "넣어야 해요"}},
-    {"lesson": 23, "ko": "평일", "zh": "平日", "pos": "명사"},
-    {"lesson": 23, "ko": "공항", "zh": "機場", "pos": "명사"},
-    {"lesson": 23, "ko": "비밀", "zh": "秘密", "pos": "명사"},
-    {"lesson": 23, "ko": "고수", "zh": "香菜", "pos": "명사"},
-    {"lesson": 24, "ko": "주차하다", "zh": "停車", "pos": "동사", "forms": {"seumnida": "주차합니다", "jiansseum": "주차하지 않습니다", "ayo": "주차해요", "an": "주차 안 해요", "jiana": "주차하지 않아요", "past": "주차했어요", "go": "주차하고", "lkkayo": "주차할까요?", "bsida": "주차합시다", "aseo": "주차해서", "mot": "주차 못 해요", "jimot": "주차하지 못해요", "jiman": "주차하지만", "want": "주차하고 싶어요", "gijeon": "주차하기 전에", "ryeogo": "주차하려고 해요", "ing": "주차하고 있어요", "nhue": "주차한 후에", "seyo": "주차하세요", "jimaseyo": "주차하지 마세요", "lsu": "주차할 수 있어요", "lgeo": "주차할 거예요", "reo": "주차하러 가요", "myeonseo": "주차하면서", "neunde": "주차하는데", "nikka": "주차하니까", "juseyo": "주차해 주세요", "myeon": "주차하면", "dodwae": "주차해도 돼요", "andwae": "주차하면 안 돼요", "yahae": "주차해야 해요"}},
-    {"lesson": 24, "ko": "충전하다", "zh": "充電", "pos": "동사", "forms": {"seumnida": "충전합니다", "jiansseum": "충전하지 않습니다", "ayo": "충전해요", "an": "충전 안 해요", "jiana": "충전하지 않아요", "past": "충전했어요", "go": "충전하고", "lkkayo": "충전할까요?", "bsida": "충전합시다", "aseo": "충전해서", "mot": "충전 못 해요", "jimot": "충전하지 못해요", "jiman": "충전하지만", "want": "충전하고 싶어요", "gijeon": "충전하기 전에", "ryeogo": "충전하려고 해요", "ing": "충전하고 있어요", "nhue": "충전한 후에", "seyo": "충전하세요", "jimaseyo": "충전하지 마세요", "lsu": "충전할 수 있어요", "lgeo": "충전할 거예요", "reo": "충전하러 가요", "myeonseo": "충전하면서", "neunde": "충전하는데", "nikka": "충전하니까", "juseyo": "충전해 주세요", "myeon": "충전하면", "dodwae": "충전해도 돼요", "andwae": "충전하면 안 돼요", "yahae": "충전해야 해요"}},
-    {"lesson": 24, "ko": "가져오다", "zh": "帶來", "pos": "동사", "forms": {"seumnida": "가져옵니다", "jiansseum": "가져오지 않습니다", "ayo": "가져와요", "an": "안 가져와요", "jiana": "가져오지 않아요", "past": "가져왔어요", "go": "가져오고", "lkkayo": "가져올까요?", "bsida": "가져옵시다", "aseo": "가져와서", "mot": "못 가져와요", "jimot": "가져오지 못해요", "jiman": "가져오지만", "want": "가져오고 싶어요", "gijeon": "가져오기 전에", "ryeogo": "가져오려고 해요", "ing": "가져오고 있어요", "nhue": "가져온 후에", "seyo": "가져오세요", "jimaseyo": "가져오지 마세요", "lsu": "가져올 수 있어요", "lgeo": "가져올 거예요", "myeonseo": "가져오면서", "neunde": "가져오는데", "nikka": "가져오니까", "juseyo": "가져와 주세요", "myeon": "가져오면", "dodwae": "가져와도 돼요", "andwae": "가져오면 안 돼요", "yahae": "가져와야 해요"}},
-    {"lesson": 24, "ko": "가져가다", "zh": "帶走", "pos": "동사", "forms": {"seumnida": "가져갑니다", "jiansseum": "가져가지 않습니다", "ayo": "가져가요", "an": "안 가져가요", "jiana": "가져가지 않아요", "past": "가져갔어요", "go": "가져가고", "lkkayo": "가져갈까요?", "bsida": "가져갑시다", "aseo": "가져가서", "mot": "못 가져가요", "jimot": "가져가지 못해요", "jiman": "가져가지만", "want": "가져가고 싶어요", "gijeon": "가져가기 전에", "ryeogo": "가져가려고 해요", "ing": "가져가고 있어요", "nhue": "가져간 후에", "seyo": "가져가세요", "jimaseyo": "가져가지 마세요", "lsu": "가져갈 수 있어요", "lgeo": "가져갈 거예요", "myeonseo": "가져가면서", "neunde": "가져가는데", "nikka": "가져가니까", "juseyo": "가져가 주세요", "myeon": "가져가면", "dodwae": "가져가도 돼요", "andwae": "가져가면 안 돼요", "yahae": "가져가야 해요"}},
-    {"lesson": 24, "ko": "떠들다", "zh": "喧嘩、吵鬧", "pos": "동사", "forms": {"seumnida": "떠듭니다", "jiansseum": "떠들지 않습니다", "ayo": "떠들어요", "an": "안 떠들어요", "jiana": "떠들지 않아요", "past": "떠들었어요", "go": "떠들고", "aseo": "떠들어서", "mot": "못 떠들어요", "jimot": "떠들지 못해요", "jiman": "떠들지만", "want": "떠들고 싶어요", "gijeon": "떠들기 전에", "ryeogo": "떠들려고 해요", "ing": "떠들고 있어요", "nhue": "떠든 후에", "seyo": "떠드세요", "jimaseyo": "떠들지 마세요", "lsu": "떠들 수 있어요", "lgeo": "떠들 거예요", "myeonseo": "떠들면서", "neunde": "떠드는데", "nikka": "떠드니까", "myeon": "떠들면", "dodwae": "떠들어도 돼요", "andwae": "떠들면 안 돼요", "yahae": "떠들어야 해요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "nhue", "seyo", "neunde", "nikka"]},
-    {"lesson": 24, "ko": "구경하다", "zh": "參觀、逛", "pos": "동사", "forms": {"seumnida": "구경합니다", "jiansseum": "구경하지 않습니다", "ayo": "구경해요", "an": "구경 안 해요", "jiana": "구경하지 않아요", "past": "구경했어요", "go": "구경하고", "lkkayo": "구경할까요?", "bsida": "구경합시다", "aseo": "구경해서", "mot": "구경 못 해요", "jimot": "구경하지 못해요", "jiman": "구경하지만", "want": "구경하고 싶어요", "gijeon": "구경하기 전에", "ryeogo": "구경하려고 해요", "ing": "구경하고 있어요", "nhue": "구경한 후에", "seyo": "구경하세요", "jimaseyo": "구경하지 마세요", "lsu": "구경할 수 있어요", "lgeo": "구경할 거예요", "reo": "구경하러 가요", "myeonseo": "구경하면서", "neunde": "구경하는데", "nikka": "구경하니까", "juseyo": "구경해 주세요", "myeon": "구경하면", "dodwae": "구경해도 돼요", "andwae": "구경하면 안 돼요", "yahae": "구경해야 해요"}},
-    {"lesson": 24, "ko": "빨래하다", "zh": "洗衣服", "pos": "동사", "forms": {"seumnida": "빨래합니다", "jiansseum": "빨래하지 않습니다", "ayo": "빨래해요", "an": "빨래 안 해요", "jiana": "빨래하지 않아요", "past": "빨래했어요", "go": "빨래하고", "lkkayo": "빨래할까요?", "bsida": "빨래합시다", "aseo": "빨래해서", "mot": "빨래 못 해요", "jimot": "빨래하지 못해요", "jiman": "빨래하지만", "want": "빨래하고 싶어요", "gijeon": "빨래하기 전에", "ryeogo": "빨래하려고 해요", "ing": "빨래하고 있어요", "nhue": "빨래한 후에", "seyo": "빨래하세요", "jimaseyo": "빨래하지 마세요", "lsu": "빨래할 수 있어요", "lgeo": "빨래할 거예요", "reo": "빨래하러 가요", "myeonseo": "빨래하면서", "neunde": "빨래하는데", "nikka": "빨래하니까", "juseyo": "빨래해 주세요", "myeon": "빨래하면", "dodwae": "빨래해도 돼요", "andwae": "빨래하면 안 돼요", "yahae": "빨래해야 해요"}},
-    {"lesson": 24, "ko": "수영하다", "zh": "游泳", "pos": "동사", "forms": {"seumnida": "수영합니다", "jiansseum": "수영하지 않습니다", "ayo": "수영해요", "an": "수영 안 해요", "jiana": "수영하지 않아요", "past": "수영했어요", "go": "수영하고", "lkkayo": "수영할까요?", "bsida": "수영합시다", "aseo": "수영해서", "mot": "수영 못 해요", "jimot": "수영하지 못해요", "jiman": "수영하지만", "want": "수영하고 싶어요", "gijeon": "수영하기 전에", "ryeogo": "수영하려고 해요", "ing": "수영하고 있어요", "nhue": "수영한 후에", "seyo": "수영하세요", "jimaseyo": "수영하지 마세요", "lsu": "수영할 수 있어요", "lgeo": "수영할 거예요", "reo": "수영하러 가요", "myeonseo": "수영하면서", "neunde": "수영하는데", "nikka": "수영하니까", "juseyo": "수영해 주세요", "myeon": "수영하면", "dodwae": "수영해도 돼요", "andwae": "수영하면 안 돼요", "yahae": "수영해야 해요"}},
-    {"lesson": 24, "ko": "일찍 일어나다", "zh": "早起", "pos": "동사", "forms": {"seumnida": "일찍 일어납니다", "jiansseum": "일찍 일어나지 않습니다", "ayo": "일찍 일어나요", "an": "일찍 안 일어나요", "jiana": "일찍 일어나지 않아요", "past": "일찍 일어났어요", "go": "일찍 일어나고", "lkkayo": "일찍 일어날까요?", "bsida": "일찍 일어납시다", "aseo": "일찍 일어나서", "mot": "일찍 못 일어나요", "jimot": "일찍 일어나지 못해요", "jiman": "일찍 일어나지만", "want": "일찍 일어나고 싶어요", "gijeon": "일찍 일어나기 전에", "ryeogo": "일찍 일어나려고 해요", "ing": "일찍 일어나고 있어요", "nhue": "일찍 일어난 후에", "seyo": "일찍 일어나세요", "jimaseyo": "일찍 일어나지 마세요", "lsu": "일찍 일어날 수 있어요", "lgeo": "일찍 일어날 거예요", "myeonseo": "일찍 일어나면서", "neunde": "일찍 일어나는데", "nikka": "일찍 일어나니까", "juseyo": "일찍 일어나 주세요", "myeon": "일찍 일어나면", "dodwae": "일찍 일어나도 돼요", "andwae": "일찍 일어나면 안 돼요", "yahae": "일찍 일어나야 해요"}},
-    {"lesson": 24, "ko": "인기가 많다", "zh": "受歡迎", "pos": "형용사", "forms": {"seumnida": "인기가 많습니다", "jiansseum": "인기가 많지 않습니다", "ayo": "인기가 많아요", "jiana": "인기가 많지 않아요", "past": "인기가 많았어요", "go": "인기가 많고", "aseo": "인기가 많아서", "jiman": "인기가 많지만", "lgeo": "인기가 많을 거예요", "neunde": "인기가 많은데", "nikka": "인기가 많으니까", "myeon": "인기가 많으면"}},
-    {"lesson": 24, "ko": "삼겹살", "zh": "烤五花肉", "pos": "명사"},
-    {"lesson": 24, "ko": "택시", "zh": "計程車", "pos": "명사"},
-    {"lesson": 24, "ko": "에어컨", "zh": "冷氣", "pos": "명사"},
-    {"lesson": 24, "ko": "게임", "zh": "遊戲", "pos": "명사"}
-  ];
+  let GRAMMARS = [], VOCAB = [], MY_RECENT = null, MATERIAL = null, RECORDS = [];
+  function setData(d) { GRAMMARS = d.GRAMMARS; VOCAB = d.VOCAB; MY_RECENT = d.MY_RECENT; MATERIAL = d.MATERIAL; RECORDS = d.RECORDS; }
   const POS_ZH = { "동사": "動詞", "형용사": "形容詞", "명사": "名詞", "부사": "副詞", "표현": "慣用表達", "관형사": "冠形詞" };
 
   // 학생별 최근 수업 단어 (필기 노트에서 뽑은 것). lesson 100 = "최근 수업" 묶음, 최근 날짜가 위
-  const RECENT = 100;
-  const RECENT_VOCAB = {
-    "2ab7233f5af7c0775d78b37cc852ad418b70e259531db773651f538d566f1276": [
-      {"lesson": 100, "date": "2026-12-25", "ko": "질리다", "zh": "膩了、厭倦", "ja": "飽きる", "pos": "동사", "forms": {"seumnida": "질립니다", "jiansseum": "질리지 않습니다", "ayo": "질려요", "an": "안 질려요", "jiana": "질리지 않아요", "past": "질렸어요", "go": "질리고", "aseo": "질려서", "jiman": "질리지만", "gijeon": "질리기 전에", "nhue": "질린 후에", "lsu": "질릴 수 있어요", "lgeo": "질릴 거예요", "neunde": "질리는데", "nikka": "질리니까", "myeon": "질리면"}},
-      {"lesson": 100, "date": "2026-12-25", "ko": "연기", "zh": "演技", "ja": "演技", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "알아듣다", "zh": "聽懂", "ja": "聞き取る", "pos": "동사", "forms": {"seumnida": "알아듣습니다", "jiansseum": "알아듣지 않습니다", "ayo": "알아들어요", "jiana": "알아듣지 않아요", "past": "알아들었어요", "go": "알아듣고", "aseo": "알아들어서", "mot": "못 알아들어요", "jimot": "알아듣지 못해요", "jiman": "알아듣지만", "want": "알아듣고 싶어요", "ryeogo": "알아들으려고 해요", "ing": "알아듣고 있어요", "nhue": "알아들은 후에", "lsu": "알아들을 수 있어요", "lgeo": "알아들을 거예요", "neunde": "알아듣는데", "nikka": "알아들으니까", "myeon": "알아들으면", "yahae": "알아들어야 해요"}, "irregular": "ㄷ 불규칙", "irr": ["ayo", "past", "aseo", "mot", "ryeogo", "nhue", "lsu", "lgeo", "nikka", "myeon", "yahae"]},
-      {"lesson": 100, "date": "2026-12-25", "ko": "목소리", "zh": "聲音（嗓音）", "ja": "声", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "욕", "zh": "髒話、罵人的話", "ja": "悪口、暴言", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "정하다", "zh": "決定", "ja": "決める", "pos": "동사", "forms": {"seumnida": "정합니다", "jiansseum": "정하지 않습니다", "ayo": "정해요", "an": "안 정해요", "jiana": "정하지 않아요", "past": "정했어요", "go": "정하고", "lkkayo": "정할까요?", "bsida": "정합시다", "aseo": "정해서", "mot": "못 정해요", "jimot": "정하지 못해요", "jiman": "정하지만", "want": "정하고 싶어요", "gijeon": "정하기 전에", "ryeogo": "정하려고 해요", "ing": "정하고 있어요", "nhue": "정한 후에", "seyo": "정하세요", "jimaseyo": "정하지 마세요", "lsu": "정할 수 있어요", "lgeo": "정할 거예요", "neunde": "정하는데", "nikka": "정하니까", "juseyo": "정해 주세요", "myeon": "정하면", "dodwae": "정해도 돼요", "andwae": "정하면 안 돼요", "yahae": "정해야 해요"}},
-      {"lesson": 100, "date": "2026-12-25", "ko": "휴가", "zh": "休假", "ja": "休暇", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "KTX", "zh": "韓國高鐵", "ja": "韓国高速鉄道", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "장거리", "zh": "長途、遠距離", "ja": "遠距離", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "병", "zh": "病", "ja": "病気", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-25", "ko": "번", "zh": "次（次數）", "ja": "回", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-22", "ko": "잊어버리다", "zh": "忘記", "ja": "忘れてしまう", "pos": "동사", "forms": {"seumnida": "잊어버립니다", "jiansseum": "잊어버리지 않습니다", "ayo": "잊어버려요", "an": "안 잊어버려요", "jiana": "잊어버리지 않아요", "past": "잊어버렸어요", "go": "잊어버리고", "aseo": "잊어버려서", "jiman": "잊어버리지만", "gijeon": "잊어버리기 전에", "nhue": "잊어버린 후에", "jimaseyo": "잊어버리지 마세요", "lsu": "잊어버릴 수 있어요", "lgeo": "잊어버릴 거예요", "neunde": "잊어버리는데", "nikka": "잊어버리니까", "myeon": "잊어버리면", "andwae": "잊어버리면 안 돼요"}},
-      {"lesson": 100, "date": "2026-12-22", "ko": "까먹다", "zh": "忘記（口語）", "ja": "忘れてしまう（話し言葉）", "pos": "동사", "forms": {"seumnida": "까먹습니다", "jiansseum": "까먹지 않습니다", "ayo": "까먹어요", "an": "안 까먹어요", "jiana": "까먹지 않아요", "past": "까먹었어요", "go": "까먹고", "aseo": "까먹어서", "jiman": "까먹지만", "gijeon": "까먹기 전에", "nhue": "까먹은 후에", "jimaseyo": "까먹지 마세요", "lsu": "까먹을 수 있어요", "lgeo": "까먹을 거예요", "neunde": "까먹는데", "nikka": "까먹으니까", "myeon": "까먹으면", "andwae": "까먹으면 안 돼요"}},
-      {"lesson": 100, "date": "2026-12-22", "ko": "어떻게", "zh": "怎麼", "ja": "どうやって", "pos": "부사"},
-      {"lesson": 100, "date": "2026-12-22", "ko": "어떡해", "zh": "怎麼辦", "ja": "どうしよう", "pos": "표현"},
-      {"lesson": 100, "date": "2026-12-18", "ko": "똑같다", "zh": "一模一樣", "ja": "同じだ", "pos": "형용사", "forms": {"seumnida": "똑같습니다", "jiansseum": "똑같지 않습니다", "ayo": "똑같아요", "an": "안 똑같아요", "jiana": "똑같지 않아요", "past": "똑같았어요", "go": "똑같고", "aseo": "똑같아서", "jiman": "똑같지만", "lgeo": "똑같을 거예요", "neunde": "똑같은데", "nikka": "똑같으니까", "myeon": "똑같으면"}},
-      {"lesson": 100, "date": "2026-12-18", "ko": "집순이", "zh": "宅女", "ja": "インドア派の女性", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-18", "ko": "다", "zh": "全部、都", "ja": "全部、みんな", "pos": "부사"},
-      {"lesson": 100, "date": "2026-12-18", "ko": "친하다", "zh": "要好、親近", "ja": "仲がいい、親しい", "pos": "형용사", "forms": {"seumnida": "친합니다", "jiansseum": "친하지 않습니다", "ayo": "친해요", "an": "안 친해요", "jiana": "친하지 않아요", "past": "친했어요", "go": "친하고", "aseo": "친해서", "jiman": "친하지만", "lgeo": "친할 거예요", "neunde": "친한데", "nikka": "친하니까", "myeon": "친하면"}},
-      {"lesson": 100, "date": "2026-12-18", "ko": "베프", "zh": "最好的朋友", "ja": "親友", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-18", "ko": "중학교", "zh": "國中", "ja": "中学校", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-18", "ko": "조금 (좀)", "zh": "一點", "ja": "少し", "pos": "부사"},
-      {"lesson": 100, "date": "2026-12-15", "ko": "잠들다", "zh": "睡著", "ja": "眠りにつく", "pos": "동사", "forms": {"seumnida": "잠듭니다", "jiansseum": "잠들지 않습니다", "ayo": "잠들어요", "jiana": "잠들지 않아요", "past": "잠들었어요", "go": "잠들고", "aseo": "잠들어서", "jimot": "잠들지 못해요", "jiman": "잠들지만", "want": "잠들고 싶어요", "gijeon": "잠들기 전에", "nhue": "잠든 후에", "lsu": "잠들 수 있어요", "lgeo": "잠들 거예요", "neunde": "잠드는데", "nikka": "잠드니까", "myeon": "잠들면", "andwae": "잠들면 안 돼요"}, "irregular": "ㄹ 탈락", "irr": ["seumnida", "nhue", "neunde", "nikka"]},
-      {"lesson": 100, "date": "2026-12-15", "ko": "데이트", "zh": "約會", "ja": "デート", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-15", "ko": "작문", "zh": "作文", "ja": "作文", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "결혼식", "zh": "婚禮", "ja": "結婚式", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "모르다", "zh": "不知道", "ja": "知らない", "pos": "동사", "forms": {"seumnida": "모릅니다", "ayo": "몰라요", "past": "몰랐어요", "go": "모르고", "aseo": "몰라서", "jiman": "모르지만", "lsu": "모를 수 있어요", "lgeo": "모를 거예요", "neunde": "모르는데", "nikka": "모르니까", "myeon": "모르면", "dodwae": "몰라도 돼요", "andwae": "모르면 안 돼요"}, "irregular": "르 불규칙", "irr": ["ayo", "past", "aseo", "dodwae"]},
-      {"lesson": 100, "date": "2026-12-11", "ko": "별로 (안)", "zh": "不太…", "ja": "あまり（~ない）", "pos": "부사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "요즘 (요새)", "zh": "最近", "ja": "最近", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "헬스하다", "zh": "健身", "ja": "筋トレする", "pos": "동사", "forms": {"seumnida": "헬스합니다", "jiansseum": "헬스하지 않습니다", "ayo": "헬스해요", "an": "헬스 안 해요", "jiana": "헬스하지 않아요", "past": "헬스했어요", "go": "헬스하고", "lkkayo": "헬스할까요?", "bsida": "헬스합시다", "aseo": "헬스해서", "mot": "헬스 못 해요", "jimot": "헬스하지 못해요", "jiman": "헬스하지만", "want": "헬스하고 싶어요", "gijeon": "헬스하기 전에", "ryeogo": "헬스하려고 해요", "ing": "헬스하고 있어요", "nhue": "헬스한 후에", "seyo": "헬스하세요", "jimaseyo": "헬스하지 마세요", "lsu": "헬스할 수 있어요", "lgeo": "헬스할 거예요", "reo": "헬스하러 가요", "myeonseo": "헬스하면서", "neunde": "헬스하는데", "nikka": "헬스하니까", "myeon": "헬스하면", "dodwae": "헬스해도 돼요", "andwae": "헬스하면 안 돼요", "yahae": "헬스해야 해요"}},
-      {"lesson": 100, "date": "2026-12-11", "ko": "지방", "zh": "脂肪", "ja": "脂肪", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "근육", "zh": "肌肉", "ja": "筋肉", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "엉덩이", "zh": "屁股", "ja": "お尻", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "몸무게", "zh": "體重", "ja": "体重", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "살이 찌다", "zh": "變胖", "ja": "太る", "pos": "동사", "forms": {"seumnida": "살이 찝니다", "jiansseum": "살이 찌지 않습니다", "ayo": "살이 쪄요", "an": "살이 안 쪄요", "jiana": "살이 찌지 않아요", "past": "살이 쪘어요", "go": "살이 찌고", "aseo": "살이 쪄서", "jiman": "살이 찌지만", "want": "살이 찌고 싶어요", "gijeon": "살이 찌기 전에", "ing": "살이 찌고 있어요", "nhue": "살이 찐 후에", "lsu": "살이 찔 수 있어요", "lgeo": "살이 찔 거예요", "neunde": "살이 찌는데", "nikka": "살이 찌니까", "myeon": "살이 찌면", "andwae": "살이 찌면 안 돼요"}},
-      {"lesson": 100, "date": "2026-12-11", "ko": "최악", "zh": "最糟", "ja": "最悪", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-11", "ko": "자신", "zh": "自己", "ja": "自分、自身", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-08", "ko": "결혼하다", "zh": "結婚", "ja": "結婚する", "pos": "동사", "forms": {"seumnida": "결혼합니다", "jiansseum": "결혼하지 않습니다", "ayo": "결혼해요", "an": "결혼 안 해요", "jiana": "결혼하지 않아요", "past": "결혼했어요", "go": "결혼하고", "lkkayo": "결혼할까요?", "bsida": "결혼합시다", "aseo": "결혼해서", "mot": "결혼 못 해요", "jimot": "결혼하지 못해요", "jiman": "결혼하지만", "want": "결혼하고 싶어요", "gijeon": "결혼하기 전에", "ryeogo": "결혼하려고 해요", "nhue": "결혼한 후에", "seyo": "결혼하세요", "jimaseyo": "결혼하지 마세요", "lsu": "결혼할 수 있어요", "lgeo": "결혼할 거예요", "myeonseo": "결혼하면서", "neunde": "결혼하는데", "nikka": "결혼하니까", "juseyo": "결혼해 주세요", "myeon": "결혼하면", "dodwae": "결혼해도 돼요", "andwae": "결혼하면 안 돼요", "yahae": "결혼해야 해요"}},
-      {"lesson": 100, "date": "2026-12-08", "ko": "안경을 쓰다", "zh": "戴眼鏡", "ja": "眼鏡をかける", "pos": "동사", "forms": {"seumnida": "안경을 씁니다", "jiansseum": "안경을 쓰지 않습니다", "ayo": "안경을 써요", "an": "안경을 안 써요", "jiana": "안경을 쓰지 않아요", "past": "안경을 썼어요", "go": "안경을 쓰고", "lkkayo": "안경을 쓸까요?", "bsida": "안경을 씁시다", "aseo": "안경을 써서", "mot": "안경을 못 써요", "jimot": "안경을 쓰지 못해요", "jiman": "안경을 쓰지만", "want": "안경을 쓰고 싶어요", "gijeon": "안경을 쓰기 전에", "ryeogo": "안경을 쓰려고 해요", "ing": "안경을 쓰고 있어요", "nhue": "안경을 쓴 후에", "seyo": "안경을 쓰세요", "jimaseyo": "안경을 쓰지 마세요", "lsu": "안경을 쓸 수 있어요", "lgeo": "안경을 쓸 거예요", "myeonseo": "안경을 쓰면서", "neunde": "안경을 쓰는데", "nikka": "안경을 쓰니까", "juseyo": "안경을 써 주세요", "myeon": "안경을 쓰면", "dodwae": "안경을 써도 돼요", "andwae": "안경을 쓰면 안 돼요", "yahae": "안경을 써야 해요"}, "irregular": "으 탈락", "irr": ["ayo", "an", "past", "aseo", "mot", "juseyo", "dodwae", "yahae"]},
-      {"lesson": 100, "date": "2026-12-08", "ko": "꽃집", "zh": "花店", "ja": "花屋", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-08", "ko": "중국집", "zh": "中式餐廳", "ja": "中華料理店", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-08", "ko": "치킨집", "zh": "炸雞店", "ja": "チキン屋", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-04", "ko": "저번", "zh": "上次", "ja": "前回", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-04", "ko": "이번", "zh": "這次", "ja": "今回", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-04", "ko": "다음", "zh": "下次", "ja": "次、次回", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "감동하다", "zh": "感動", "ja": "感動する", "pos": "동사", "forms": {"seumnida": "감동합니다", "jiansseum": "감동하지 않습니다", "ayo": "감동해요", "an": "감동 안 해요", "jiana": "감동하지 않아요", "past": "감동했어요", "go": "감동하고", "aseo": "감동해서", "jiman": "감동하지만", "lgeo": "감동할 거예요", "neunde": "감동하는데", "nikka": "감동하니까", "myeon": "감동하면"}},
-      {"lesson": 100, "date": "2026-12-01", "ko": "드디어", "zh": "終於", "ja": "やっと、ついに", "pos": "부사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "꿀", "zh": "蜂蜜", "ja": "蜂蜜", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "꿀을 빨다", "zh": "爽爽過（俗語）", "ja": "楽をする（俗語）", "pos": "동사", "forms": {"ayo": "꿀을 빨아요", "past": "꿀을 빨았어요", "go": "꿀을 빨고", "aseo": "꿀을 빨아서", "want": "꿀을 빨고 싶어요", "ing": "꿀을 빨고 있어요", "lsu": "꿀을 빨 수 있어요", "lgeo": "꿀을 빨 거예요", "neunde": "꿀을 빠는데", "nikka": "꿀을 빠니까", "myeon": "꿀을 빨면"}, "irregular": "ㄹ 탈락", "irr": ["neunde", "nikka"]},
-      {"lesson": 100, "date": "2026-12-01", "ko": "아르바이트 (알바)", "zh": "打工", "ja": "アルバイト", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "꿀알바", "zh": "爽缺", "ja": "楽なバイト", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "도장", "zh": "印章", "ja": "はんこ", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "복사", "zh": "影印", "ja": "コピー", "pos": "명사"},
-      {"lesson": 100, "date": "2026-12-01", "ko": "늙다", "zh": "變老", "ja": "老いる", "pos": "동사", "forms": {"seumnida": "늙습니다", "jiansseum": "늙지 않습니다", "ayo": "늙어요", "an": "안 늙어요", "jiana": "늙지 않아요", "past": "늙었어요", "go": "늙고", "aseo": "늙어서", "jiman": "늙지만", "gijeon": "늙기 전에", "ing": "늙고 있어요", "nhue": "늙은 후에", "lgeo": "늙을 거예요", "neunde": "늙는데", "nikka": "늙으니까", "myeon": "늙으면"}},
-      {"lesson": 100, "date": "2026-12-01", "ko": "유학을 가다", "zh": "去留學", "ja": "留学に行く", "pos": "동사", "forms": {"seumnida": "유학을 갑니다", "jiansseum": "유학을 가지 않습니다", "ayo": "유학을 가요", "an": "유학을 안 가요", "jiana": "유학을 가지 않아요", "past": "유학을 갔어요", "go": "유학을 가고", "lkkayo": "유학을 갈까요?", "bsida": "유학을 갑시다", "aseo": "유학을 가서", "mot": "유학을 못 가요", "jimot": "유학을 가지 못해요", "jiman": "유학을 가지만", "want": "유학을 가고 싶어요", "gijeon": "유학을 가기 전에", "ryeogo": "유학을 가려고 해요", "ing": "유학을 가고 있어요", "nhue": "유학을 간 후에", "seyo": "유학을 가세요", "jimaseyo": "유학을 가지 마세요", "lsu": "유학을 갈 수 있어요", "lgeo": "유학을 갈 거예요", "neunde": "유학을 가는데", "nikka": "유학을 가니까", "myeon": "유학을 가면", "dodwae": "유학을 가도 돼요", "andwae": "유학을 가면 안 돼요", "yahae": "유학을 가야 해요"}},
-      {"lesson": 100, "date": "2026-12-01", "ko": "다른", "zh": "別的", "ja": "他の", "pos": "관형사"},
-      {"lesson": 100, "date": "2026-11-27", "ko": "잠시만요", "zh": "請稍等", "ja": "少々お待ちください", "pos": "표현"},
-      {"lesson": 100, "date": "2026-11-27", "ko": "아직", "zh": "還沒、還", "ja": "まだ", "pos": "부사"},
-      {"lesson": 100, "date": "2026-11-24", "ko": "아쉽다", "zh": "可惜", "ja": "残念だ", "pos": "형용사", "forms": {"seumnida": "아쉽습니다", "jiansseum": "아쉽지 않습니다", "ayo": "아쉬워요", "an": "안 아쉬워요", "jiana": "아쉽지 않아요", "past": "아쉬웠어요", "go": "아쉽고", "aseo": "아쉬워서", "jiman": "아쉽지만", "lgeo": "아쉬울 거예요", "neunde": "아쉬운데", "nikka": "아쉬우니까", "myeon": "아쉬우면"}, "irregular": "ㅂ 불규칙", "irr": ["ayo", "an", "past", "aseo", "lgeo", "neunde", "nikka", "myeon"]},
-      {"lesson": 100, "date": "2026-11-24", "ko": "되다", "zh": "成為、變成", "ja": "~になる", "pos": "동사", "forms": {"seumnida": "됩니다", "jiansseum": "되지 않습니다", "ayo": "돼요", "jiana": "되지 않아요", "past": "됐어요", "go": "되고", "aseo": "돼서", "mot": "못 돼요", "jimot": "되지 못해요", "jiman": "되지만", "want": "되고 싶어요", "gijeon": "되기 전에", "ryeogo": "되려고 해요", "nhue": "된 후에", "seyo": "되세요", "lsu": "될 수 있어요", "lgeo": "될 거예요", "myeonseo": "되면서", "neunde": "되는데", "nikka": "되니까", "myeon": "되면", "andwae": "되면 안 돼요", "yahae": "돼야 해요"}},
-      {"lesson": 100, "date": "2026-11-20", "ko": "고치다", "zh": "修理", "ja": "修理する、直す", "pos": "동사", "forms": {"seumnida": "고칩니다", "jiansseum": "고치지 않습니다", "ayo": "고쳐요", "an": "안 고쳐요", "jiana": "고치지 않아요", "past": "고쳤어요", "go": "고치고", "lkkayo": "고칠까요?", "bsida": "고칩시다", "aseo": "고쳐서", "mot": "못 고쳐요", "jimot": "고치지 못해요", "jiman": "고치지만", "want": "고치고 싶어요", "gijeon": "고치기 전에", "ryeogo": "고치려고 해요", "ing": "고치고 있어요", "nhue": "고친 후에", "seyo": "고치세요", "jimaseyo": "고치지 마세요", "lsu": "고칠 수 있어요", "lgeo": "고칠 거예요", "reo": "고치러 가요", "myeonseo": "고치면서", "neunde": "고치는데", "nikka": "고치니까", "juseyo": "고쳐 주세요", "myeon": "고치면", "dodwae": "고쳐도 돼요", "andwae": "고치면 안 돼요", "yahae": "고쳐야 해요"}},
-      {"lesson": 100, "date": "2026-11-20", "ko": "이상하다", "zh": "奇怪", "ja": "おかしい", "pos": "형용사", "forms": {"seumnida": "이상합니다", "jiansseum": "이상하지 않습니다", "ayo": "이상해요", "an": "안 이상해요", "jiana": "이상하지 않아요", "past": "이상했어요", "go": "이상하고", "aseo": "이상해서", "jiman": "이상하지만", "lgeo": "이상할 거예요", "neunde": "이상한데", "nikka": "이상하니까", "myeon": "이상하면"}},
-      {"lesson": 100, "date": "2026-11-20", "ko": "웃다", "zh": "笑", "ja": "笑う", "pos": "동사", "forms": {"seumnida": "웃습니다", "jiansseum": "웃지 않습니다", "ayo": "웃어요", "an": "안 웃어요", "jiana": "웃지 않아요", "past": "웃었어요", "go": "웃고", "lkkayo": "웃을까요?", "bsida": "웃읍시다", "aseo": "웃어서", "mot": "못 웃어요", "jimot": "웃지 못해요", "jiman": "웃지만", "want": "웃고 싶어요", "gijeon": "웃기 전에", "ryeogo": "웃으려고 해요", "ing": "웃고 있어요", "nhue": "웃은 후에", "seyo": "웃으세요", "jimaseyo": "웃지 마세요", "lsu": "웃을 수 있어요", "lgeo": "웃을 거예요", "myeonseo": "웃으면서", "neunde": "웃는데", "nikka": "웃으니까", "juseyo": "웃어 주세요", "myeon": "웃으면", "dodwae": "웃어도 돼요", "andwae": "웃으면 안 돼요", "yahae": "웃어야 해요"}},
-      {"lesson": 100, "date": "2026-11-17", "ko": "대박", "zh": "太厲害了", "ja": "やばい", "pos": "표현"},
-      {"lesson": 100, "date": "2026-11-17", "ko": "드시다", "zh": "吃、喝（敬語）", "ja": "召し上がる", "pos": "동사", "forms": {"seumnida": "드십니다", "jiansseum": "드시지 않습니다", "ayo": "드세요", "an": "안 드세요", "jiana": "드시지 않아요", "past": "드셨어요", "go": "드시고", "aseo": "드셔서", "jiman": "드시지만", "gijeon": "드시기 전에", "nhue": "드신 후에", "seyo": "드세요", "jimaseyo": "드시지 마세요", "lsu": "드실 수 있어요", "lgeo": "드실 거예요", "neunde": "드시는데", "nikka": "드시니까", "myeon": "드시면"}},
-      {"lesson": 100, "date": "2026-11-17", "ko": "주무시다", "zh": "睡（敬語）", "ja": "お休みになる", "pos": "동사", "forms": {"seumnida": "주무십니다", "jiansseum": "주무시지 않습니다", "ayo": "주무세요", "an": "안 주무세요", "jiana": "주무시지 않아요", "past": "주무셨어요", "go": "주무시고", "aseo": "주무셔서", "jiman": "주무시지만", "gijeon": "주무시기 전에", "nhue": "주무신 후에", "seyo": "주무세요", "jimaseyo": "주무시지 마세요", "lsu": "주무실 수 있어요", "lgeo": "주무실 거예요", "neunde": "주무시는데", "nikka": "주무시니까", "myeon": "주무시면"}},
-      {"lesson": 100, "date": "2026-11-17", "ko": "계시다", "zh": "在（敬語）", "ja": "いらっしゃる", "pos": "동사", "forms": {"seumnida": "계십니다", "jiansseum": "계시지 않습니다", "ayo": "계세요", "an": "안 계세요", "jiana": "계시지 않아요", "past": "계셨어요", "go": "계시고", "aseo": "계셔서", "jiman": "계시지만", "seyo": "계세요", "lsu": "계실 수 있어요", "lgeo": "계실 거예요", "neunde": "계시는데", "nikka": "계시니까", "myeon": "계시면"}}
-    ]
-  };
-  function myWords() { return me && RECENT_VOCAB[me.id] ? RECENT_VOCAB[me.id].concat(VOCAB) : VOCAB; }
+  const RECENT = 100;   // "최근 수업" 단어 묶음
+  function myWords() { return MY_RECENT ? MY_RECENT.concat(VOCAB) : VOCAB; }
   function lessonName(n) { return n === RECENT ? '최근 수업' : n + '과'; }
   function lessonZh(n) { return n === RECENT ? '最近課程' : '第' + n + '課'; }
   function meanText(v) { return v.zh + (v.ja ? ' · ' + v.ja : ''); }
 
-  // ---- 구글 시트 연결 ----
-  // 구글 시트의 '학생' 탭과 '수업기록' 탭을 [파일 → 공유 → 웹에 게시 → CSV]로 게시한 주소를 붙여 넣어요.
-  // 그러면 앱을 열 때마다 시트 내용을 읽어 와요. 비워 두면 아래 예시 데이터로 보여요.
-  const SHEET_CSV = {
-    students: "",   // '학생' 탭 CSV 주소
-    records: ""     // '수업기록' 탭 CSV 주소
-  };
-
-  // ---- 수업 기록 예시 (학생별 · 날짜별) ----
-  // 시트를 연결하면 이 예시 대신 시트 내용이 들어가요. 같은 단원을 여러 번 해도 날짜로 구분돼요.
-  const HW_14 = { ko: "작문 연습 1~4번 완성하기", zh: "完成造句練習 1~4 題" };
-  const HW_58 = { ko: "작문 연습 5~8번 완성하기", zh: "完成造句練習 5~8 題" };
-  const HW_VOCAB = { ko: "단어 카드 복습하기", zh: "複習單字卡" };
   function DRIVE(id) { return 'https://drive.google.com/file/d/' + id + '/view'; }
-  // 구글 드라이브 폴더에 있는 자료 (학생별). 새 자료는 아래 목록에 한 줄씩 더해요.
-  // notes: [수업 날짜, 파일], books: [과, 제목, 파일], etc: [제목, 파일]
-  const MATERIALS = {
-    "2ab7233f5af7c0775d78b37cc852ad418b70e259531db773651f538d566f1276": {
-      notes: [
-        ["2027-01-01", "13w9SLE8epiZWnMNBNXkRMzk1Nu8r3rEo"],
-        ["2026-12-29", "1nlkcG2RkTA2Sb-PNaj-EyrJ-vgbh0kxE"],
-        ["2026-12-25", "1B4U_tjJ0UTpuKpQrGT7E9-TDoyVDSQSN"],
-        ["2026-12-22", "1IKlGu-yPtYHueBoEnSre9M8lNj72Gt_w"],
-        ["2026-12-18", "1-d70qnFcsU_3BW8ZWu4-NYuuM_M_rnQU"],
-        ["2026-12-15", "1s2J7Y5aO7D2dGmujaZFfcSSyCQXAnjUz"],
-        ["2026-12-11", "13abkNMb4H1FQ9qEzNyQLwKL-sC1j6CkO"],
-        ["2026-12-08", "19s2Q9Yad9bnNMVRKEQkcHuyuYnrTsgWw"],
-        ["2026-12-04", "1GbOBzMyk7YFgPIGFzGstczd7f_wh64LF"],
-        ["2026-12-01", "1THrnja0LzYfOaiRN775oIPwEJvHuDiDy"],
-        ["2026-11-27", "1OcH-DOsrql7gY4WQQqbOjAMFmJIIX2Ni"],
-        ["2026-11-24", "1bvFBD7TUjj4PjTjC4T7qFa2ZsKKH2DPg"],
-        ["2026-11-20", "1xk54Eyso5gFGg0Tw3teCAHOg0IEI6x6k"],
-        ["2026-11-17", "1W1VfKaUBiXFov4lAxk_ff7CKIY1gZYDd"],
-        ["2026-11-13", "1hzuQ9f_WJ84m4_uGYnEiv2QGbW-uE_YG"],
-        ["2026-11-10", "1jv6qa7ZUYhjoag_3aICeK7NoLB-nQXjF"],
-        ["2026-11-06", "1C6jo60JdtZ24nW0syqYMQxL74Zc4dW9Q"],
-        ["2026-11-03", "1_RqR3FziVPIplOlpMRTlPH-tT5fkx6nH"],
-        ["2026-10-30", "1SU-6488PC9jb8QkIO63en5Li5TsoUXft"],
-        ["2026-10-27", "1-qiDbsDw7J-LI_gBobKvF6s7ywZQvky_"],
-        ["2026-10-20", "1oK2Q13nOdl1MPK58uWdWCtVBu1w7U7mb"],
-        ["2026-10-16", "1RKKaudkzy0LQgFjdpLZj_Q9PmUW-C6uw"],
-        ["2026-10-13", "1nKYvup_UE5VMn4i3TMHNXI3GZVYfYOWR"],
-        ["2026-10-09", "1C2JwoMYQTkqyMMhmQYTuf6BKB1z8XDnY"],
-        ["2026-10-06", "1XzFw-m_ZCme_StKl_i3xjMvMD3nyYkBT"],
-        ["2026-10-02", "1HE98wgiytlnWRQIPns5vA1BuHAAZnsb8"],
-        ["2026-09-28", "1n4UVXqG8gxjIGUDi9-5ouPd0b92Fq7QP"],
-        ["2026-09-24", "1ZMO_tvh7P-GYr_fvt2TpGe5zmerRqoL8"],
-        ["2026-09-22", "1YanyJmwu2YF6z1td-8nt8A_pxcIYOe7D"],
-        ["2026-09-18", "1r7xF2m13yh43QwDTifk_6OjBEzlpyVFY"],
-        ["2026-09-15", "1lgf99hA3kKnG57xtZVfoBlO1g1vMnSnQ"],
-        ["2026-09-11", "1KhnR8ihyB3nSlFug8HfrS-lVP-rFaHVY"],
-        ["2026-09-08", "1bDcKusdo2jlVuDKkIfQf4vBAwxfLN6Bt"],
-        ["2026-09-04", "1mobGx_uA7F_YpBifynEYsNY9lqthWfJ2"],
-        ["2026-09-01", "1gWsPgHK0rKgE3V8zDe04vDpW4n27_xFc"],
-        ["2026-08-28", "19wFcvMrOMbyrrYWW8XLAfWYJEB683ozz"],
-        ["2026-08-25", "1ODMZ5dE7O11mTEKkGcUvAoVvlMf1w93n"],
-        ["2026-08-21", "1W6elTnMjP9iytcIsDAyi5AjBpwv_n6OE"],
-        ["2026-08-18", "1FaXVmJ2ILCjbE9ewgYrg6k3u5Dv_E9jT"],
-        ["2026-08-14", "1R-8UuL9130-olBnOKhG72aYVdksdl0LA"],
-        ["2026-08-07", "1qo27jlU7zsiL_rszs66-yxxq8CSReELn"],
-        ["2026-08-04", "1FHKq38MXrNH82VS2wtQGqVv77WPf2GL5"],
-        ["2026-07-31", "1lQoTq-tGINmfoZvDPJsHJ4eVqFQ5KN5M"],
-        ["2026-07-28", "1V4Iqn6IEMBMmsGwxIGGu-2gmnYUq2YKz"],
-        ["2026-07-24", "1yS2kZWdl3L5wS6QXYG6afCQn2OSxH7Y_"],
-        ["2026-07-21", "19Lajovj-TaFlFyXAPWFxCc_k45hrbZNI"],
-        ["2026-07-17", "1bIXsUde30jR5FH4Qg6LsJp4BvOkOdibX"],
-        ["2026-07-10", "1TnxcZreV42EzUwiPFJRggut3xuVoiYZd"],
-        ["2026-07-03", "1GkjHcUnVMESFZinPZVtvUeK55o3Wa54M"],
-        ["2026-06-26", "1cW4pyQ_6gikJvPvi6qV9a4GQrDkO4Iml"],
-        ["2026-06-19", "1SCoRXFSatNnlnP5sVSxkZBRZuzVkU647"],
-        ["2026-06-12", "1otQU6LodnlzNfzpmP9K_zcMEDpo2MrLe"],
-        ["2026-06-05", "1a_U4C0WX092TXSdcin5pn-A3LkoMmsCH"],
-        ["2026-05-22", "13UNE3FIGTjYXg9tCkBntXzFDc8iVbJpd"],
-        ["2026-05-15", "1ts9IISehaXqvJpWAeh2EBOS0BJBWXAi0"],
-        ["2026-05-08", "1_GcHa2pCuWHAJT-zl09Xx_P4UQ5_kr2B"],
-        ["2026-04-24", "1X684oxiWco7SmoUSfC1he_9v9_OsOFFR"],
-        ["2026-04-17", "1X5SxdXHXH2EuKthfFxv39f_s8jCROwmS"],
-        ["2026-04-10", "1eWSlCvzHM9IBdOpd3nn_Fgi34DOXVXz0"]
-      ],
-      books: [
-        [1, "저는 학생이에요", "1nCaXMIJ76c7LpnnjY5eKChvsLOwn0TwP"],
-        [2, "이건 뭐예요", "18daIBb7SVGFKwVyC7CiJyegWJe2ymhd0"],
-        [3, "몇 개예요", "15y7uekAdSbCnWhSUPeo5MRBOJc9UdRji"],
-        [4, "책을 봅니다", "1gP1ZPelO_HgzZ3dIvQQQeP8KH1a3wjbC"],
-        [5, "핸드폰이 책상 위에 있어요", "1LWYuN0SiDVzAXReNA7SWgNUi2shwtA2y"],
-        [6, "7시에 일어나요", "1FW8F_lEhmSi9iy2d71XKLJyGMtWHENjd"],
-        [8, "날씨가 좋아요", "13kcka1OKArZc4nsh4bJyVWPI_fsFQN7Y"],
-        [9, "친구에게 편지를 써요", "1cAXqvtTg9bqU93ZGXfSvNTfmFdpAtDuk"],
-        [10, "전부 얼마예요", "1XLoLvE3MQWfCKJGxEVSXvLiqMqXsSvNN"],
-        [11, "생일이 언제예요", "1PZUr63IZtLPdPGUPshv_LJT3i86mNw1B"],
-        [12, "어제 친구랑 놀았어요", "1W1WbsebDnrZFmmGhpzWXH1_DWIahMeMB"],
-        [13, "밥을 먹고 영화를 볼까요", "1wUqbG-0Avpbmge1p_yhEmgbArsPjofcU"],
-        [14, "맛있어서 많이 먹어요", "1UhSe-qo__ZWw8s80EKDpPnxl-1AwBP4F"],
-        [15, "저는 축구를 못해요", "1QtDbLi1jQGEiGdzH8Gs_tLyuby0GSt-t"],
-        [16, "피곤하지만 한국어를 공부해요", "1FITP-sNmc7dlZ--CYfjw-FTTDca0XScQ"],
-        [17, "밥을 먹기 전에 손을 씻어요", "1Cozc49JsYaYe_A2iV87Rexs1b98MLBmO"],
-        [18, "대만은 한국보다 더워요", "1IeHcIzpFaYiDJP0Mo_Nv7ggtZ5_Vuhxr"],
-        [19, "약을 먹은 후에 푹 쉬세요", "1Pp-2tCLIQqai4IMTXbX6VlQaNGT2sJEf"],
-        [20, "다이어트를 할 거예요", "1Nu27QvXCUO2sOfnENQk7WGmuhN9pRTSq"],
-        [21, "한국어를 배우러 한국에 가요", "1krHy8cpYZ_kHG6ZlcZRqnBgBFlTD9-Gm"],
-        [22, "비가 오는데 어떻게 가요", "1dbDscd6rY9qtKbTxGMxtwd75vNzh8nmO"],
-        [23, "추우니까 문을 닫아 주세요", "1AcBdWps9lxTjsJcjzi3AmD-FQSQ1Y6oe"]
-      ],
-      etc: [
-        ["한글학교한국어교본", "1XxeK8LRr0wmu3rX6PEaKxNvh-Kny2chp"],
-        ["한국인이 자주 쓰는 말", "1lloBa_Go5M9ETT5IoDt8_VzlCCmiw6-W"],
-        ["動詞現在式 例外整理", "1uC0eLANmeckAjG2kvZQ1-JkzrkM76NQ6"]
-      ]
-    }
-  };
-  let RECORDS = [
-    { id: "2ab7233f5af7c0775d78b37cc852ad418b70e259531db773651f538d566f1276", date: "2027-01-01", topic: "건조하다 · 얼마나 걸리다 · 드세요 / 주무세요 · 잘 부탁드립니다", desc: "", descZh: "", ppt: "", pdf: DRIVE("13w9SLE8epiZWnMNBNXkRMzk1Nu8r3rEo"),
-      hw: [{ ko: "필기 노트에 있는 숙제 1~6번 작문하기", zh: "完成上課筆記裡的造句作業 1~6 題" }] },
-    { id: "553e999d183db62f1003583168b3602934fcf8b070320a1f4e80b02e3ba32e03", date: "2026-12-03", topic: "-아/어야 해요", desc: "꼭 해야 하는 일을 말하는 표현을 배웠어요.", descZh: "學了表達「必須做某事」的說法。", ppt: "", pdf: "", hw: [HW_14, HW_58, HW_VOCAB] },
-    { id: "553e999d183db62f1003583168b3602934fcf8b070320a1f4e80b02e3ba32e03", date: "2026-11-30", topic: "-(으)면 안 돼요", desc: "하면 안 되는 일을 말하는 표현을 배웠어요.", descZh: "學了表達「不可以做某事」的說法。", ppt: "", pdf: "", hw: [HW_14, HW_58] },
-    { id: "d16aba31a96422431955a44f8426f854ed5a56134d1c9d162d21bc30c01cec9a", date: "2026-12-02", topic: "-(으)ㄹ 수 있어요", desc: "할 수 있는 일을 말하는 표현을 배웠어요.", descZh: "學了表達「會／能做某事」的說法。", ppt: "", pdf: "", hw: [HW_14, HW_VOCAB] },
-    { id: "21e186298b3f1582ed375b1f8b8853eab74000a1696b9c7ad6fa26a77c3c5787", date: "2026-12-04", topic: "-았/었어요", desc: "지난 일을 말하는 표현을 배웠어요.", descZh: "學了表達過去事情的說法。", ppt: "", pdf: "", hw: [HW_14, HW_58] },
-    { id: "20f0924ae67f657475a036e18d65b80514deeba7c648221313200d3b0bdf2da6", date: "2026-12-04", topic: "-아요/어요", desc: "편하게 높여 말하는 표현을 배웠어요.", descZh: "學了日常禮貌的說法。", ppt: "", pdf: "", hw: [HW_14, HW_VOCAB] }
-  ];
 
   // 날짜 글자 → "2026년 12월 4일 (금)" / "12月4日（五）". 시트의 "2026. 12. 4" 같은 모양도 읽어요.
   function fmtDate(s) {
@@ -1023,7 +488,7 @@
   // 로그인한 학생의 기록만, 최근 수업이 위로
   function myRecords() {
     if (!me) return [];
-    return RECORDS.filter(r => r.id === me.id)
+    return RECORDS
       .map(r => Object.assign({}, r, { f: fmtDate(r.date) }))
       .sort((a, b) => a.f.key < b.f.key ? 1 : -1);
   }
@@ -1090,7 +555,7 @@
   function renderLessons() {
     const box = document.getElementById('lesson-list');
     box.innerHTML = '';
-    if (me && MATERIALS[me.id]) { renderMaterials(box, MATERIALS[me.id]); return; }
+    if (MATERIAL) { renderMaterials(box, MATERIAL); return; }
     const list = myRecords();
     if (!list.length) box.innerHTML = '<div class="card"><p class="sub">아직 수업 기록이 없어요.<span class="zh" lang="zh-Hant">還沒有上課紀錄。</span></p></div>';
     list.forEach((r, i) => {
@@ -1129,59 +594,6 @@
     b.addEventListener('click', () => show(b.dataset.go));
   });
 
-  // ---- 학생 명단 (선생님이 채워요) ----
-  // 이름과 번호가 모두 맞아야 들어가요. 학생 화면에는 본인 이름만 보여요.
-  // lesson: 지금 배우고 있는 과 (진도). 이 과까지의 단어와 문법이 보여요. 예시 값이에요.
-  let STUDENTS = [
-    { id: "553e999d183db62f1003583168b3602934fcf8b070320a1f4e80b02e3ba32e03", lesson: 24 },
-    { id: "2ab7233f5af7c0775d78b37cc852ad418b70e259531db773651f538d566f1276", lesson: 22 },
-    { id: "20f0924ae67f657475a036e18d65b80514deeba7c648221313200d3b0bdf2da6", lesson: 6 },
-    { id: "d16aba31a96422431955a44f8426f854ed5a56134d1c9d162d21bc30c01cec9a", lesson: 20 },
-    { id: "21e186298b3f1582ed375b1f8b8853eab74000a1696b9c7ad6fa26a77c3c5787", lesson: 12 }
-  ];
-
-  // ---- 구글 시트 읽기 ----
-  function parseCSV(text) {
-    const rows = []; let row = [], f = '', q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) {
-        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
-        else f += c;
-      } else if (c === '"') q = true;
-      else if (c === ',') { row.push(f); f = ''; }
-      else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
-      else if (c !== '\r') f += c;
-    }
-    if (f || row.length) { row.push(f); rows.push(row); }
-    const clean = rows.filter(r => r.some(x => x.trim()));
-    const head = (clean.shift() || []).map(h => h.trim());
-    return clean.map(r => { const o = {}; head.forEach((h, i) => o[h] = (r[i] || '').trim()); return o; });
-  }
-  async function fetchCSV(url) {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error(res.status);
-    return parseCSV(await res.text());
-  }
-  async function loadSheet() {
-    try {
-      if (SHEET_CSV.students) {
-        const s = (await fetchCSV(SHEET_CSV.students)).filter(o => o['이름'] && o['번호'])
-          .map(o => ({ name: o['이름'], pin: o['번호'], lesson: parseInt(o['진도'], 10) || 1 }));
-        if (s.length) STUDENTS = s;
-      }
-      if (SHEET_CSV.records) {
-        RECORDS = (await fetchCSV(SHEET_CSV.records)).filter(o => o['이름'] && o['날짜']).map(o => ({
-          name: o['이름'], date: o['날짜'], topic: o['배운 내용'] || '', desc: o['설명'] || '', descZh: o['설명(중국어)'] || '',
-          ppt: o['PPT 링크'] || '', pdf: o['필기 PDF 링크'] || '',
-          hw: [1, 2, 3, 4].map(n => ({ ko: o['숙제' + n] || '', zh: o['숙제' + n + '(중국어)'] || '' })).filter(h => h.ko)
-        }));
-      }
-    } catch (e) {
-      console.warn('구글 시트를 읽지 못해서 예시 데이터로 보여요.', e);
-    }
-  }
-  const sheetReady = loadSheet();
   // 이 학생이 지금까지 배운 문법 (진도 과까지)
   function learnedGrammars() {
     const upto = me ? me.lesson : 24;
@@ -1191,31 +603,27 @@
   let vLesson = 1;          // 단어 화면에서 고른 과
   function vList() { return myWords().filter(v => v.lesson === vLesson); }
 
-  // 이 파일은 누구나 볼 수 있는 곳에 올라가서, 이름과 번호 대신 암호로 바꾼 값(id)만 적어요.
-  async function findStudent(name, pin) {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', enc.encode(name + '|' + pin), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('jiyu-ko'), iterations: 300000 }, key, 256);
-    const id = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-    const s = STUDENTS.find(s => s.id === id);
-    return s ? { ...s, name } : null;
-  }
-
   // ---- 입장 ----
+  const MSG_NO = '이름이나 번호가 맞지 않아요. 여러 번 틀리면 잠시 뒤에 다시 해 주세요.<span class="zh" lang="zh-Hant">名字或號碼不對。錯太多次的話，請稍後再試。</span>';
+  const MSG_NET = '인터넷 연결을 확인하고 다시 눌러 주세요.<span class="zh" lang="zh-Hant">請確認網路連線後再按一次。</span>';
+  function loginMsg(t) { const p = document.getElementById('login-err'); p.innerHTML = t; p.style.display = t ? 'block' : 'none'; }
   async function login() {
-    await sheetReady;
-    const name = document.getElementById('name').value.trim().normalize('NFC');
-    const pin = document.getElementById('pin').value.trim();
-    const found = await findStudent(name, pin);
-    if (!found) {
-      document.getElementById('login-err').style.display = 'block';
-      return;
-    }
-    me = found;
+    const b = document.getElementById('start-btn');
+    if (b.disabled) return;
+    const old = b.innerHTML;
+    b.disabled = true; b.innerHTML = '불러오는 중…<span class="zi" lang="zh-Hant">載入中</span>'; loginMsg('');
+    try {
+      const r = await checkStudent(document.getElementById('name').value.trim().normalize('NFC'), document.getElementById('pin').value.trim());
+      if (r.ok) enter(r); else loginMsg(MSG_NO);
+    } catch (e) { loginMsg(MSG_NET); }
+    b.disabled = false; b.innerHTML = old;
+  }
+  function enter(r) {
+    setData(r.data);
+    me = { name: r.name, lesson: r.data.lesson };
     vLesson = myLessons()[0]; vIdx = 0; vFlipped = false;
     document.getElementById('vocab-count').innerHTML =
       lessonName(vLesson) + ' 단어 ' + vList().length + '개<span class="zh" lang="zh-Hant">' + lessonZh(vLesson) + '的 ' + vList().length + ' 個單字</span>';
-    document.getElementById('login-err').style.display = 'none';
     document.body.classList.add('logged-in');
     document.getElementById('hello').textContent = '안녕하세요, ' + me.name + ' 님';
     renderHome();
@@ -1229,7 +637,7 @@
   function zhForm(g, v) { return g.zh.split('{v}').join(zhCore(v.zh)); }
   // 배운 과 목록: 가장 최근 과가 맨 앞
   function myLessons() {
-    const out = me && RECENT_VOCAB[me.id] ? [RECENT] : [];
+    const out = MY_RECENT ? [RECENT] : [];
     for (let n = me ? me.lesson : 24; n >= 1; n--) if (VOCAB.some(v => v.lesson === n)) out.push(n);
     return out;
   }
@@ -1291,8 +699,6 @@
   let qList = [], qNo = 0, qScore = 0;
   function shuffle(a) { return a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   // 문제 두 종류:
-  //  1) 뜻 고르기: "먹다" 의 뜻은? → 吃
-  //  2) 활용 만들기: "想吃" 한국어로? → 먹고 싶어요  (모국어 보고 한국어로 만드는 수업 방식)
   // 퀴즈는 단어 화면에서 고른 과 (처음엔 지금 진도 과)의 단어로 나와요
   function quizPool() {
     const list = vList();

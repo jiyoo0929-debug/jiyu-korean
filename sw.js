@@ -1,6 +1,6 @@
 // 지유쌤 앱 오프라인 저장 (인터넷이 잠깐 끊겨도 앱이 열리게 해요)
 // 앱을 고친 뒤에는 아래 숫자(VERSION)를 1 올리면 학생 폰에도 새 버전이 들어가요.
-const VERSION = 'jiyu-v19';
+const VERSION = 'jiyu-v21';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
